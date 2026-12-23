@@ -125,6 +125,84 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* 걸어 다니는 마을(/world) UI 경량 애니메이션(transform·opacity만 사용) */
+.world-prompt-in {
+  animation: world-prompt-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.world-prompt-out {
+  animation: world-prompt-out 160ms ease-in both;
+}
+@keyframes world-prompt-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes world-prompt-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.95); }
+}
+
+.world-shutter-flash {
+  animation: world-shutter-flash 280ms ease-out both;
+}
+@keyframes world-shutter-flash {
+  0% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+.world-celebrate-in {
+  animation: world-celebrate-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes world-celebrate-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.world-pop {
+  animation: world-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes world-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* 실내 문 열림·닫힘 전환 */
+.world-door-stage {
+  perspective: 1200px;
+}
+.world-door-leaf {
+  will-change: transform, opacity;
+  transition: transform 340ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms ease;
+}
+.world-door-left {
+  transform-origin: left center;
+}
+.world-door-right {
+  transform-origin: right center;
+}
+.world-door-stage[data-door="closing"] .world-door-left {
+  transform: translateX(0) rotateY(0deg);
+}
+.world-door-stage[data-door="closing"] .world-door-right {
+  transform: translateX(0) rotateY(0deg);
+}
+.world-door-stage[data-door="closed"] .world-door-left,
+.world-door-stage[data-door="closed"] .world-door-right {
+  transform: translateX(0) rotateY(0deg);
+}
+.world-door-stage[data-door="opening"] .world-door-left {
+  transform: translateX(-102%) rotateY(-28deg);
+}
+.world-door-stage[data-door="opening"] .world-door-right {
+  transform: translateX(102%) rotateY(28deg);
+}
+.world-door-stage[data-door="entering"] .world-door-left {
+  transform: translateX(-100%) rotateY(-18deg);
+}
+.world-door-stage[data-door="entering"] .world-door-right {
+  transform: translateX(100%) rotateY(18deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
