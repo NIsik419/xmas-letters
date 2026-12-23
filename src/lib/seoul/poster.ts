@@ -238,15 +238,15 @@ export async function drawPoster(input: PosterInput): Promise<Blob> {
     g.fill();
   }
   // 달
-  const moon = g.createRadialGradient(860, 300, 10, 860, 300, 180);
+  const moon = g.createRadialGradient(900, 170, 10, 900, 170, 170);
   moon.addColorStop(0, "rgba(255,240,200,0.9)");
   moon.addColorStop(0.35, "rgba(255,240,200,0.35)");
   moon.addColorStop(1, "rgba(255,240,200,0)");
   g.fillStyle = moon;
-  g.fillRect(660, 100, 400, 400);
+  g.fillRect(720, 0, 360, 360);
   g.fillStyle = "#fff3c8";
   g.beginPath();
-  g.arc(860, 300, 54, 0, Math.PI * 2);
+  g.arc(900, 170, 50, 0, Math.PI * 2);
   g.fill();
 
   skyline(g, W, 1440);
