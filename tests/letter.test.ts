@@ -26,3 +26,18 @@ describe("sealed letter", () => {
     expect(decodeLetter(encodeLetter(l))).toEqual({ ok: true, value: l });
   });
 });
+
+describe("seal preview override", () => {
+  it("only works in development (or with the explicit flag)", async () => {
+    const { previewOverride } = await import("@/lib/letter");
+    const env = process.env as Record<string, string | undefined>;
+    const prev = env.NODE_ENV;
+    env.NODE_ENV = "production";
+    expect(previewOverride("open")).toBeNull();
+    env.NODE_ENV = "development";
+    expect(previewOverride("open")).toBe("open");
+    expect(previewOverride(["locked"])).toBe("locked");
+    expect(previewOverride("weird")).toBeNull();
+    env.NODE_ENV = prev;
+  });
+});
