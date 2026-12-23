@@ -3,6 +3,7 @@
  * 사용: npm run build && npm start (다른 터미널) → BASE_URL=http://localhost:3000 npm run smoke
  */
 import { encodeCard } from "../src/lib/card";
+import { encodeTree } from "../src/lib/tree";
 
 const base = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 let failed = 0;
@@ -21,6 +22,14 @@ async function check(name: string, path: string, expect: (html: string, res: Res
 
 const head = (html: string) => html.slice(0, html.indexOf("</head>"));
 const card = encodeCard({ design: "snowy", to: "지민", from: "서준", message: "메리 크리스마스!" });
+const tree = encodeTree({
+  id: "abcd2345",
+  name: "하늘",
+  ornaments: [
+    { slot: 0, type: "bell", by: "", message: "" },
+    { slot: 4, type: "snowman", by: "민수", message: "메리 크리스마스" },
+  ],
+});
 const KAKAO = "kakaotalk-scrap/1.0; +https://devtalk.kakao.com/";
 
 async function main() {
@@ -42,6 +51,15 @@ async function main() {
   await check("OG 이미지", `/card/${card}/opengraph-image`, (_h, r) =>
     r.status === 200 && r.headers.get("content-type")?.includes("image/png") ? null : `status ${r.status}`,
   );
+  await check("트리 만들기", "/tree/new", (h, r) => (r.status === 200 && h.includes("내 트리 만들기") ? null : `status ${r.status}`));
+  await check(
+    "트리 OG",
+    `/tree/${tree}`,
+    (h) => (head(h).includes('property="og:title" content="하늘님의 크리스마스 트리"') ? null : "og:title 없음"),
+    KAKAO,
+  );
+  await check("트리 상태 재현", `/tree/${tree}`, (h) => (h.includes("메리 크리스마스") && h.includes("민수") ? null : "메시지가 렌더되지 않음"));
+  await check("손상된 트리 링크", "/tree/1zz", (h) => (h.includes("링크가 손상됐어요") || h.includes("내용을 읽을 수 없어요") ? null : "오류 화면 아님"));
   await check("404", "/no-such-page", (h, r) => (r.status === 404 && h.includes("길을 잃었어요") ? null : `status ${r.status}`));
 
   console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");
