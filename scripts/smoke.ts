@@ -60,6 +60,10 @@ async function main() {
   );
   await check("트리 상태 재현", `/tree/${tree}`, (h) => (h.includes("메리 크리스마스") && h.includes("민수") ? null : "메시지가 렌더되지 않음"));
   await check("손상된 트리 링크", "/tree/1zz", (h) => (h.includes("링크가 손상됐어요") || h.includes("내용을 읽을 수 없어요") ? null : "오류 화면 아님"));
+  await check("봉인 편지 쓰기", "/letter/new", (h, r) => (r.status === 200 && h.includes("봉인하고 링크 만들기") ? null : `status ${r.status}`));
+  await check("소원 카드", "/wish", (h, r) => (r.status === 200 && h.includes("소원 카드 만들기") ? null : `status ${r.status}`));
+  await check("산타에게 편지", "/santa", (h, r) => (r.status === 200 && h.includes("북극으로 보내기") ? null : `status ${r.status}`));
+  await check("마을", "/village", (h, r) => (r.status === 200 && h.includes("따끈 빵집") ? null : `status ${r.status}`));
   await check("404", "/no-such-page", (h, r) => (r.status === 404 && h.includes("길을 잃었어요") ? null : `status ${r.status}`));
 
   console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");
