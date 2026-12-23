@@ -9,3 +9,8 @@ export function siteUrl(): string {
 
 export const SITE_NAME = "눈꽃우체국";
 export const SITE_TAGLINE = "링크 하나로 전하는 크리스마스 카드와 트리";
+
+/** 페이지별 openGraph를 덮어쓸 때 사이트 공통 값을 잃지 않도록 합칩니다. */
+export function ogBase() {
+  return { type: "website" as const, siteName: SITE_NAME, locale: "ko_KR" };
+}

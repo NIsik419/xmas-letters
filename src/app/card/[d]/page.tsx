@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import { decodeCard } from "@/lib/card";
 import { DECODE_ERROR_MESSAGES } from "@/lib/codec";
 import { cardShareText } from "@/lib/shareText";
+import { ogBase } from "@/lib/site";
 import CardOpen from "./CardOpen";
 
 type Props = { params: Promise<{ d: string }> };
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title, description, type: "website" },
+    openGraph: { ...ogBase(), title, description },
     twitter: { card: "summary_large_image", title, description },
   };
 }
