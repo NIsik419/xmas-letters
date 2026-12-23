@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Sheet from "../Sheet";
 import ShopSheet from "../ShopSheet";
+import CelebrationModal from "./CelebrationModal";
+import CollectionHud from "./CollectionHud";
 import DoorTransition, { type DoorPhase } from "./DoorTransition";
 import FirstVisitGuide from "./FirstVisitGuide";
 import InteractPrompt from "./InteractPrompt";
 import Joystick from "./Joystick";
+import PhotoOverlay from "./PhotoOverlay";
 import WorldLoading from "./WorldLoading";
 import { WORLD_SHOPS } from "@/config/shops";
 import { useI18n } from "@/i18n/client";
@@ -66,7 +69,7 @@ function ornamentsOf(trees: Tree[]): OrnamentType[] {
 }
 
 type SheetKind = { kind: "shop"; id: string } | { kind: "post" } | { kind: "tree" } | { kind: "santa" } | null;
-const POSES: Pose[] = ["none", "wave", "cheer", "peace", "sit"];
+type PhotoPreview = { blob: Blob; url: string };
 const FLAKES_TOTAL = 24;
 
 export default function WorldView({ onFail }: { onFail: () => void }) {
@@ -75,6 +78,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
   const fadeRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<WorldController | null>(null);
   const savedRef = useRef<Saved>({ stamps: [], flakes: [] });
+  const previewRef = useRef<PhotoPreview | null>(null);
   const [ready, setReady] = useState(false);
   const [loadPct, setLoadPct] = useState(28);
   const [showLoad, setShowLoad] = useState(true);
@@ -82,12 +86,15 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
   const [near, setNear] = useState<Interactable | null>(null);
   const [area, setArea] = useState<Area>("out");
   const [sheet, setSheet] = useState<SheetKind>(null);
+  const [celebration, setCelebration] = useState<"stamps" | "flakes" | null>(null);
   const [toast, setToast] = useState("");
   const [stamps, setStamps] = useState(0);
   const [flakes, setFlakes] = useState(0);
   const [photo, setPhoto] = useState(false);
   const [pose, setPose] = useState<Pose>("none");
   const [busy, setBusy] = useState(false);
+  const [shutterFlash, setShutterFlash] = useState(false);
+  const [preview, setPreview] = useState<PhotoPreview | null>(null);
   const [touch, setTouch] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [run, setRun] = useState(false);
@@ -104,6 +111,16 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     setGuideOpen(false);
   }, []);
 
+  const clearPreview = useCallback(() => {
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current.url);
+      previewRef.current = null;
+    }
+    setPreview(null);
+  }, []);
+
+  useEffect(() => () => clearPreview(), [clearPreview]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -118,6 +135,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     savedRef.current = saved;
     const trees = listMyTrees();
     let hideTimer = 0;
+    let celebrateTimer = 0;
     let ctrl: WorldController;
     try {
       ctrl = createWorld(canvas, {
@@ -158,8 +176,16 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
           save(savedRef.current);
           setFlakes(n);
           setToast(t.world.flakeGot(n, total));
+          if (n >= total) {
+            celebrateTimer = window.setTimeout(() => setCelebration("flakes"), 900);
+          }
         },
-        onCelebrate: () => window.setTimeout(() => setToast(t.world.celebrate), 1600),
+        onCelebrate: () => {
+          celebrateTimer = window.setTimeout(() => {
+            setCelebration("stamps");
+            setToast(t.world.celebrate);
+          }, 1100);
+        },
         onArea: setArea,
         onFps: debug ? (f, l) => setFps(t.world.fps(Math.round(f), l)) : undefined,
         onSlow: () => setSlow(true),
@@ -185,6 +211,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     window.addEventListener("touchstart", onFirstTouch, { once: true, passive: true });
     return () => {
       window.clearTimeout(hideTimer);
+      window.clearTimeout(celebrateTimer);
       canvas.removeEventListener("webglcontextlost", onLost);
       window.removeEventListener("touchstart", onFirstTouch);
       ctrl.dispose();
@@ -218,7 +245,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
   }, [toast]);
 
   useEffect(() => {
-    ctrlRef.current?.setInputEnabled(sheet === null);
+    ctrlRef.current?.setInputEnabled(sheet === null && !photo && celebration === null);
     if (sheet?.kind === "tree") {
       // 트리 패널을 열 때 이 기기에 저장된 내 트리를 다시 읽어 3D 트리에도 반영합니다.
       const trees = listMyTrees();
@@ -226,7 +253,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
       setMyTrees(trees);
       ctrlRef.current?.setOrnaments(ornamentsOf(trees));
     }
-  }, [sheet]);
+  }, [sheet, photo, celebration]);
 
   const close = useCallback(() => setSheet(null), []);
 
@@ -250,7 +277,12 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
   function togglePhoto(on: boolean) {
     setPhoto(on);
     setPose("none");
-    if (on) dismissGuide();
+    if (on) {
+      dismissGuide();
+      setCelebration(null);
+    } else {
+      clearPreview();
+    }
     ctrlRef.current?.setPhotoMode(on);
     ctrlRef.current?.setInputEnabled(!on);
   }
@@ -259,9 +291,27 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     const ctrl = ctrlRef.current;
     if (!ctrl || busy) return;
     setBusy(true);
+    setShutterFlash(true);
+    window.setTimeout(() => setShutterFlash(false), 280);
     try {
       const blob = await ctrl.capture();
-      const file = new File([blob], "noonkkot-world.png", { type: "image/png" });
+      clearPreview();
+      const url = URL.createObjectURL(blob);
+      const next = { blob, url };
+      previewRef.current = next;
+      setPreview(next);
+    } catch {
+      setToast(t.v3d.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function savePreview() {
+    const current = previewRef.current;
+    if (!current) return;
+    try {
+      const file = new File([current.blob], "noonkkot-world.png", { type: "image/png" });
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
       if (nav.canShare?.({ files: [file] }) && typeof nav.share === "function") {
         try {
@@ -272,19 +322,15 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
           if ((e as DOMException)?.name === "AbortError") return;
         }
       }
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
+      a.href = current.url;
       a.download = "noonkkot-world.png";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
       setToast(t.v3d.saved);
     } catch {
       setToast(t.v3d.failed);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -306,9 +352,13 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
               <Link href="/" className={pill}>
                 ← {t.world.home}
               </Link>
-              <span className={pill} data-counter="stamps">
-                {t.world.stamps} {stamps}/{STAMPS.length} · {t.world.flakes} {flakes}/{FLAKES_TOTAL}
-              </span>
+              <CollectionHud
+                stamps={stamps}
+                stampsTotal={STAMPS.length}
+                flakes={flakes}
+                flakesTotal={FLAKES_TOTAL}
+                onOpenCelebration={(kind) => setCelebration(kind)}
+              />
               {fps && <span className={pill} data-fps>{fps}</span>}
             </div>
             <div className="flex items-center gap-1.5">
@@ -322,7 +372,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
               >
                 ?
               </button>
-              <button type="button" className={pill} onClick={() => togglePhoto(true)}>
+              <button type="button" className={pill} onClick={() => togglePhoto(true)} data-photo-enter>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
                   <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
                   <circle cx="12" cy="13" r="3.2" />
@@ -332,7 +382,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
             </div>
           </div>
 
-          <FirstVisitGuide open={guideOpen && ready && sheet === null} touch={touch} onDismiss={dismissGuide} />
+          <FirstVisitGuide open={guideOpen && ready && sheet === null && celebration === null} touch={touch} onDismiss={dismissGuide} />
 
           {/* 아래: 상호작용 버튼, 조이스틱, 달리기 */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-5" style={{ paddingBottom: "max(calc(env(safe-area-inset-bottom) + 18px), 22px)" }}>
@@ -395,44 +445,39 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
       )}
 
       {photo && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 grid gap-3 px-4" style={{ paddingBottom: "max(calc(env(safe-area-inset-bottom) + 14px), 18px)" }}>
-          <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
-            {POSES.map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={pose === p}
-                onClick={() => {
-                  setPose(p);
-                  ctrlRef.current?.setPose(p);
-                }}
-                className={`rounded-full px-3 py-1.5 text-xs ${pose === p ? "bg-cream text-night-950" : "bg-night-950/65 text-cream"}`}
-              >
-                {t.world.poses[p]}
-              </button>
-            ))}
-          </div>
-          <div className="pointer-events-auto flex justify-center gap-3">
-            <button type="button" onClick={() => togglePhoto(false)} className="rounded-full bg-night-950/65 px-4 py-2 text-sm text-cream">
-              {t.world.photoExit}
-            </button>
-            <button type="button" onClick={shoot} disabled={busy} className="rounded-full bg-cream px-6 py-2 text-sm font-semibold text-night-950">
-              {busy ? t.v3d.shooting : t.world.shoot}
-            </button>
-          </div>
-        </div>
+        <PhotoOverlay
+          pose={pose}
+          busy={busy}
+          flashing={shutterFlash}
+          previewUrl={preview?.url ?? null}
+          onSelectPose={(p) => {
+            setPose(p);
+            ctrlRef.current?.setPose(p);
+          }}
+          onShoot={shoot}
+          onSavePreview={savePreview}
+          onRetake={clearPreview}
+          onExit={() => togglePhoto(false)}
+        />
       )}
 
+      <CelebrationModal
+        kind={celebration}
+        stampsTotal={STAMPS.length}
+        onClose={() => setCelebration(null)}
+        onPhoto={() => togglePhoto(true)}
+      />
+
       {slow && !photo && (
-        <div className="absolute inset-x-0 top-24 z-10 flex justify-center px-6">
-          <Link href="/?3d=0" className="rounded-full bg-night-950/85 px-4 py-2 text-xs text-cream">
+        <div className="absolute inset-x-0 top-28 z-10 flex justify-center px-6">
+          <Link href="/?3d=0" className="rounded-full border border-glow-soft/25 bg-night-950/88 px-4 py-2 text-xs text-cream">
             {t.world.slow} · {t.world.classic}
           </Link>
         </div>
       )}
 
-      <p aria-live="polite" className="pointer-events-none absolute inset-x-0 top-[38%] z-30 flex justify-center px-6">
-        {toast && <span className="fade-up rounded-full bg-night-950/90 px-4 py-2 text-sm text-cream shadow-lg">{toast}</span>}
+      <p aria-live="polite" className="pointer-events-none absolute inset-x-0 top-[36%] z-40 flex justify-center px-6">
+        {toast && <span className="fade-up rounded-full border border-glow-soft/30 bg-night-950/90 px-4 py-2 text-sm text-cream">{toast}</span>}
       </p>
 
       {/* 장면을 못 만지는 사람을 위한 바로가기 */}

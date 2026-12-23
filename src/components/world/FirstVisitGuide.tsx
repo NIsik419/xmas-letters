@@ -19,7 +19,7 @@ export default function FirstVisitGuide({ open, touch, onDismiss }: Props) {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-[max(calc(env(safe-area-inset-top)+92px),96px)] z-20 flex justify-center px-4 sm:top-20"
+      className="pointer-events-none fixed inset-x-0 top-[max(calc(env(safe-area-inset-top)+118px),122px)] z-20 flex justify-center px-4 sm:top-20"
       data-world-guide
     >
       <div
