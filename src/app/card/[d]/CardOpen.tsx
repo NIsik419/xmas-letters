@@ -42,13 +42,13 @@ export default function CardOpen({ card }: { card: Card }) {
     <div className="flex flex-1 flex-col items-center">
       {stage < 3 ? (
         <div className="flex w-full flex-1 flex-col items-center justify-center pb-10">
-          <p className="mb-8 text-center text-sm text-cream/70">
+          <h1 className="mb-8 text-center text-sm font-normal text-cream/70">
             <span className="font-semibold text-glow-soft">{card.from}</span>님이 보낸 카드가 도착했어요
-          </p>
+          </h1>
           <button
             type="button"
             onClick={open}
-            aria-label={`${card.to}님에게 온 봉투 열기`}
+            aria-label={`To. ${card.to} 봉투 열기`}
             className="relative aspect-[3/2] w-[min(340px,86vw)] cursor-pointer"
             style={{ perspective: 1200 }}
           >
@@ -112,6 +112,7 @@ export default function CardOpen({ card }: { card: Card }) {
         </div>
       ) : (
         <div className="fade-up w-full">
+          <h1 className="sr-only">{card.from}님이 보낸 크리스마스 카드</h1>
           <article
             className="relative mx-auto w-full"
             style={{ perspective: 1600 }}

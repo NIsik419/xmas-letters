@@ -1,0 +1,123 @@
+/**
+ * 브라우저 E2E(핵심 동선). 실행 중인 서버와 Chrome/Chromium 실행 파일이 필요합니다.
+ *   BASE_URL=http://localhost:3000 CHROME_PATH=/path/to/chrome npm run e2e
+ * CHROME_PATH가 없으면 playwright-core가 아는 기본 위치를 시도합니다.
+ */
+import { chromium } from "playwright-core";
+
+const base = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
+const executablePath = process.env.CHROME_PATH || undefined;
+const browser = await chromium.launch({ executablePath });
+const vp = { viewport: { width: 390, height: 844 } };
+const errors = [];
+let failed = 0;
+
+async function step(name, fn) {
+  try {
+    await fn();
+    console.log(`✓ ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`✗ ${name}: ${String(e).split("\n")[0]}`);
+  }
+}
+
+async function page(ctxOpts = {}) {
+  const ctx = await browser.newContext({ ...vp, ...ctxOpts });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(String(e)));
+  return p;
+}
+
+const shareUrl = async (p, prefix) => {
+  await p.waitForFunction((pre) => document.querySelector("#share-url")?.value.includes(pre), prefix);
+  return p.inputValue("#share-url");
+};
+
+let cardUrl = "";
+await step("랜딩이 390px에서 가로로 넘치지 않음", async () => {
+  const p = await page();
+  await p.goto(base + "/");
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+  if (sw > 390) throw new Error(`scrollWidth ${sw}`);
+});
+
+await step("카드: 작성 → 링크 → 새 창에서 펼치기", async () => {
+  const p = await page();
+  await p.goto(base + "/card/new");
+  await p.click("text=벽난로 앞");
+  await p.fill("#to", "지민");
+  await p.fill("#from", "서준");
+  await p.fill("#message", "올해도 고마웠어!");
+  await p.click("text=링크 만들기");
+  cardUrl = await shareUrl(p, "/card/1");
+  const v = await page();
+  await v.goto(cardUrl);
+  await v.click('button[aria-label*="봉투 열기"]');
+  await v.waitForSelector("text=From. 서준", { timeout: 8000 });
+  await v.waitForSelector("text=서준님에게 답장 카드 쓰기");
+});
+
+await step("카드: 잘못된 링크는 오류 화면", async () => {
+  const p = await page();
+  await p.goto(base + "/card/1broken@@");
+  await p.waitForSelector("text=링크가 손상됐어요");
+});
+
+await step("트리: 주인 생성 → 친구 방문 → 주인에게 합쳐짐 → 링크만으로 재현", async () => {
+  const owner = await page();
+  await owner.goto(base + "/tree/new");
+  await owner.fill("#name", "하늘");
+  await owner.click("button:has-text('내 트리 만들기')");
+  await owner.waitForSelector("text=친구에게 트리 링크 보내기");
+  const ownerUrl = owner.url();
+  const friend = await page();
+  await friend.goto(ownerUrl);
+  await friend.click("text=오너먼트 달고 한마디 남기기");
+  await friend.click("label:has-text('하트')");
+  await friend.fill("#by", "민수");
+  await friend.fill("#msg", "메리 크리스마스");
+  await friend.click("button:has-text('트리에 달기')");
+  const back = await shareUrl(friend, "/tree/1");
+  await owner.goto(back);
+  await owner.waitForSelector("text=새로 달렸어요");
+  const fresh = await page();
+  await fresh.goto(owner.url());
+  await fresh.waitForSelector("text=메리 크리스마스");
+});
+
+await step("봉인 편지: 크리스마스 전 잠김, 0시가 되면 열림", async () => {
+  const p = await page();
+  await p.goto(base + "/letter/new");
+  await p.fill("#to", "엄마");
+  await p.fill("#from", "막내");
+  await p.fill("#message", "사랑해요");
+  await p.click("text=봉인하고 링크 만들기");
+  const url = await shareUrl(p, "/letter/1");
+  const year = Number((await p.textContent("h2")).match(/(\d{4})년/)[1]);
+  const edge = await page();
+  await edge.clock.install({ time: new Date(`${year}-12-24T23:59:57+09:00`) });
+  await edge.goto(url);
+  await edge.waitForSelector("text=크리스마스 아침에 열려요");
+  if ((await edge.content()).includes("사랑해요")) throw new Error("잠긴 화면에 본문이 보임");
+  await edge.clock.runFor(5000);
+  await edge.waitForSelector("text=사랑해요", { timeout: 5000 });
+});
+
+await step("마을: 가게 열기와 종소리 토글", async () => {
+  const p = await page();
+  await p.goto(base + "/village");
+  await p.click("g[aria-label='따끈 빵집 들어가기']");
+  await p.waitForSelector("text=준비 중");
+  await p.keyboard.press("Escape");
+  await p.click("text=종소리 켜기");
+  await p.click("text=종소리 끄기");
+});
+
+await browser.close();
+if (errors.length) {
+  failed++;
+  console.log("페이지 오류:", errors);
+}
+console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");
+process.exit(failed ? 1 : 0);

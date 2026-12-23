@@ -1,36 +1,136 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 눈꽃우체국
 
-## Getting Started
+가입 없이 **링크 하나로** 주고받는 크리스마스 모바일 웹입니다.
+카드를 써서 보내고, 내 트리를 만들어 친구들이 오너먼트와 한마디를 달아 주게 할 수 있어요.
+서버 DB가 없고, 모든 내용은 링크(URL) 안에 담겨 있습니다.
 
-First, run the development server:
+## 기능
+
+| 화면 | 경로 | 설명 |
+| --- | --- | --- |
+| 랜딩 | `/` | 소개, 카드 만들기 / 내 트리 꾸미기 진입, 크리스마스 카운트다운 |
+| 카드 쓰기 | `/card/new` | 디자인 3종, 받는 사람·보내는 사람·메시지(300자) → 링크 생성 |
+| 카드 보기 | `/card/<data>` | 봉투를 누르면 열리고 카드가 올라와 표지가 넘어가는 3D 애니메이션, 답장 쓰기 |
+| 내 트리 만들기 | `/tree/new` | 이름만 입력하면 트리 생성(이 기기에 저장) |
+| 트리 | `/tree/<data>` | 주인: 오너먼트 12종 배치·삭제, 링크 공유 / 친구: 오너먼트+이름+한마디 남기고 링크를 주인에게 돌려보냄 |
+| 봉인 편지 | `/letter/new`, `/letter/<data>` | 한국 시간 12/25 00:00 전에는 잠금·카운트다운, 이후 공개 |
+| 소원 카드 | `/wish`, `/wish/<data>` | 소원을 카드로 만들어 공유 |
+| 산타에게 편지 | `/santa` | 이 기기에만 저장, 북극 우체국 도장과 답장 연출 |
+| 마을 | `/village` | SVG 2.5D 마을, 가게 6곳(자리표시자 상품), WebAudio 종소리 토글 |
+
+공유: Web Share API를 지원하면 시스템 공유 시트, 아니면 "문구와 함께 복사 / 링크만 복사"(인앱 브라우저 폴백 포함).
+카카오톡·인스타·페이스북 미리보기용으로 페이지마다 OG 제목·설명(받는 사람 이름 포함)과 1200×630 이미지가 들어 있습니다.
+
+## 실행
+
+필요: Node.js 20.9 이상, npm
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run dev        # http://localhost:3000 (개발 모드)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+운영 빌드로 실행:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start          # 기본 포트 3000, 다른 포트는 npm start -- -p 4000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 테스트
 
-## Learn More
+```bash
+npm run lint
+npm run typecheck
+npm test           # 단위 테스트(vitest): 인코딩, 검증, 트리 합치기, 봉인 시각 계산, URL 길이 예산
+```
 
-To learn more about Next.js, take a look at the following resources:
+서버를 띄운 상태에서:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+BASE_URL=http://localhost:3000 npm run smoke                 # HTTP 스모크: 주요 화면, 카카오 크롤러 기준 OG 메타, 오류 화면
+BASE_URL=http://localhost:3000 CHROME_PATH=/path/to/chrome npm run e2e   # 브라우저 E2E(카드·트리·봉인 편지·마을)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`npm run e2e`는 `playwright-core`만 쓰므로 브라우저를 따로 받지 않습니다. 설치된 Chrome/Chromium 경로를 `CHROME_PATH`로 넘겨 주세요.
 
-## Deploy on Vercel
+## 환경변수
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`.env.example`을 참고하세요. 필수 값은 없습니다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| 이름 | 설명 |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | 배포 주소(예: `https://xmas.example.com`). OG 이미지 절대 URL에 쓰입니다. Vercel에서는 비워 두면 `VERCEL_PROJECT_PRODUCTION_URL`을 자동으로 씁니다. **다른 곳에 배포하면 꼭 넣으세요.** 없으면 미리보기 이미지가 `localhost`를 가리킵니다. |
+| `NEXT_PUBLIC_ALLOW_SEAL_PREVIEW` | `1`이면 운영 빌드에서도 봉인 편지 `?preview=open|locked` 미리보기를 켭니다. 출시 빌드에서는 비워 두세요. 빌드 시점에 반영됩니다. |
+
+## 배포
+
+### Vercel (권장)
+
+1. Vercel에서 이 GitHub 레포를 Import
+2. Framework는 Next.js로 자동 인식, 빌드 명령·출력 경로는 기본값 그대로
+3. (선택) 커스텀 도메인을 붙이면 Environment Variables에 `NEXT_PUBLIC_SITE_URL=https://<도메인>` 추가 후 재배포
+4. 배포 후 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에 카드 링크를 넣어 미리보기 확인
+
+### 그 밖의 Node 서버
+
+```bash
+NEXT_PUBLIC_SITE_URL=https://<도메인> npm run build
+PORT=3000 npm start
+```
+
+앞단에 HTTPS 리버스 프록시(nginx 등)를 두세요. 카드·트리 페이지는 요청마다 렌더링(동적)이라 정적 호스팅(`output: export`)으로는 OG 메타가 동작하지 않습니다.
+
+## 데이터는 어디에 있나요
+
+- 카드·트리·봉인 편지·소원은 JSON → [lz-string](https://github.com/pieroxy/lz-string) 압축 → URL 경로 한 조각으로 인코딩됩니다(`src/lib/codec.ts`). 첫 글자는 형식 버전입니다.
+- 링크 길이는 인코딩 결과 4000자 이하로 제한합니다. 그보다 길거나 손상된 링크는 오류 화면을 보여 줍니다.
+- 트리 주인 여부와 내 트리 목록, 산타에게 쓴 편지는 그 기기 브라우저의 `localStorage`에만 있습니다.
+- 서버는 아무것도 저장하지 않지만, **링크 자체가 내용**이라 링크를 가진 사람은 누구나 볼 수 있고 호스팅 접근 로그에 주소가 남을 수 있습니다. 화면에 "민감한 정보는 적지 마세요" 안내가 있습니다. 외부로 나갈 때 주소가 넘어가지 않도록 `Referrer-Policy: no-referrer`를 겁니다.
+
+### 봉인 편지는 "연출용" 봉인입니다
+
+봉인 편지의 잠금은 **보안 장치가 아닙니다.** 편지 내용은 링크 안에 그대로 들어 있고, 잠금 여부는 보는 사람 기기의 시계로 판단합니다. 링크를 직접 풀어 보거나 기기 시간을 바꾸면 크리스마스 전에도 읽을 수 있습니다. 잠긴 화면의 HTML에는 본문을 싣지 않고 열릴 때 브라우저에서 풀어 보여 주는 정도의 배려만 했습니다. 비밀이 필요한 내용은 쓰지 마세요.
+
+개발 모드(`npm run dev`)에서는 `/letter/<data>?preview=open` 또는 `?preview=locked`로 잠금 전후 화면을 바로 볼 수 있습니다.
+
+## 트리는 서버 없이 어떻게 같이 꾸미나요
+
+1. 주인이 트리를 만들면 이 기기에 저장되고 링크가 생깁니다.
+2. 친구는 링크를 열어 오너먼트를 달면 "친구 오너먼트가 더해진 새 링크"를 받습니다. 이 링크를 주인에게 보내야 합니다.
+3. 주인이 그 링크를 열면 기기에 저장된 트리에 새 오너먼트만 합쳐집니다(중복은 무시, 자리가 겹치면 빈 자리로 이동).
+
+## 알려진 한계
+
+- 실시간 동기화가 없습니다. 친구가 돌려준 링크를 주인이 열어야 트리에 반영됩니다.
+- 주인이 다른 기기에서 트리를 열면 방문자로 보입니다. 트리 화면 아래 "제 트리인데 다른 기기에서 열었어요"를 두 번 누르면 그 기기를 주인으로 지정합니다(브라우저 저장소를 지우면 다시 방문자로 보임).
+- 트리는 최대 20개 오너먼트, 한마디 30자. 카드 메시지 300자, 봉인 편지 500자.
+- OG 이미지 안 글자는 영문입니다(한글 웹폰트를 번들하지 않음). 한글 정보는 미리보기 제목·설명에 들어갑니다.
+- 카카오톡 인앱 브라우저처럼 Web Share를 지원하지 않는 환경에서는 복사 버튼으로 대신합니다.
+- 마을 가게 상품과 링크는 모두 자리표시자입니다(`src/config/shops.ts`).
+- 웹폰트를 쓰지 않아 기기마다 글꼴이 다르게 보일 수 있습니다.
+
+## 남은 TODO
+
+- [ ] 마을 가게 실제 상품·링크 채우기(`src/config/shops.ts`, 제휴 링크라면 광고 표시 확인)
+- [ ] (선택) 카카오 JavaScript SDK로 "카카오톡 공유" 버튼 — 카카오 개발자 앱 키가 필요해 이번 범위에서 뺐습니다
+- [ ] (선택) 방문 통계 — 외부 계정이 필요해 넣지 않았습니다
+
+## 기술 스택
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · lz-string · Vitest · playwright-core(E2E)
+
+모든 그림(카드·봉투·트리·오너먼트·마을)은 코드로 직접 그린 SVG이고, 종소리는 WebAudio로 합성합니다. 외부 이미지·음원·폰트 파일을 쓰지 않습니다.
+
+## 폴더 구조
+
+```
+src/app/            화면(라우트). 각 [d] 폴더가 링크로 여는 화면
+src/components/     공용 컴포넌트(눈, 공유 버튼, 시트, 오너먼트·트리 그림 등)
+src/config/shops.ts 마을 가게·상품 설정(자리표시자)
+src/lib/            URL 인코딩, 카드·트리·편지·소원 데이터 형식과 검증, 공유 문구
+tests/              단위 테스트
+scripts/            스모크·E2E 스크립트
+PROGRESS.md         작업 기록(결정 사항, 버린 범위, TODO)
+RELEASE_CHECKLIST.md 출시 체크리스트
+```

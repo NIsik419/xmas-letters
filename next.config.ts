@@ -9,6 +9,21 @@ const MESSENGER_BOTS = "kakaotalk-scrap|Kakaotalk|Daumoa|TelegramBot|Line/|Naver
 const nextConfig: NextConfig = {
   htmlLimitedBots: new RegExp(`${DEFAULT_HTML_LIMITED_BOTS}|${MESSENGER_BOTS}`, "i"),
   // 카드/트리 데이터는 URL 경로에 담겨 요청마다 달라지므로 동적 렌더링을 기본으로 둡니다.
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // 카드·트리 주소에는 메시지가 담겨 있어서, 외부 사이트로 이동할 때 주소가 넘어가지 않게 합니다.
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
