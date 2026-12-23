@@ -67,8 +67,9 @@ export class FrameGovernor {
   constructor(
     start: number,
     private readonly opts = { windowSec: 2, lowFps: 40, highFps: 57, fallbackFps: 22, fallbackWindows: 2 },
+    private readonly maxLevel = QUALITY.length - 1,
   ) {
-    this.level = Math.max(0, Math.min(QUALITY.length - 1, start));
+    this.level = Math.max(0, Math.min(maxLevel, start));
   }
 
   /** dt: 초 단위 프레임 간격. 반환: 변화 이벤트 */
@@ -98,7 +99,7 @@ export class FrameGovernor {
     if (fps >= this.opts.highFps) {
       this.goodWindows++;
       // 오르는 건 천천히: 좋은 창이 3번 연속일 때 한 단계
-      if (this.goodWindows >= 3 && this.level < QUALITY.length - 1) {
+      if (this.goodWindows >= 3 && this.level < this.maxLevel) {
         this.goodWindows = 0;
         this.level++;
         return "up";

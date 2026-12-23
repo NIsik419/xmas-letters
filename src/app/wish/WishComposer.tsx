@@ -6,6 +6,7 @@ import ShareActions from "@/components/ShareActions";
 import WishCard from "@/components/WishCard";
 import { cleanText, textLength } from "@/lib/codec";
 import { wishShareText } from "@/lib/shareText";
+import { addWish } from "@/lib/wishLog";
 import { encodeWish, WISH_LIMITS, WISH_STYLES, type Wish } from "@/lib/wish";
 import { useI18n } from "@/i18n/client";
 
@@ -22,6 +23,7 @@ export default function WishComposer() {
     if (!name.trim() || !wish.trim()) return setError(t.wish.needBoth);
     if (textLength(name) > WISH_LIMITS.name || textLength(wish) > WISH_LIMITS.wish) return setError(t.common.reduceText);
     setResult({ name: cleanText(name, WISH_LIMITS.name), wish: cleanText(wish, WISH_LIMITS.wish, true), style, lang });
+    addWish();
   }
 
   const preview: Wish = { name: name.trim() || t.wish.defaultName, wish: wish.trim() || t.wish.samplePh, style, lang };

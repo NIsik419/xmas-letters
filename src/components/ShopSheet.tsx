@@ -1,11 +1,11 @@
 "use client";
 
 import Sheet from "./Sheet";
-import type { Shop } from "@/config/shops";
+import type { ShopInfo } from "@/config/shops";
 import { useI18n } from "@/i18n/client";
 
 /** 가게 패널(2.5D 마을과 3D 첫 화면에서 함께 씀) */
-export default function ShopSheet({ shop, onClose }: { shop: Shop | null; onClose: () => void }) {
+export default function ShopSheet({ shop, onClose, children }: { shop: ShopInfo | null; onClose: () => void; children?: React.ReactNode }) {
   const { t, lang } = useI18n();
   return (
     <Sheet open={!!shop} title={shop?.name[lang] ?? ""} onClose={onClose}>
@@ -34,6 +34,7 @@ export default function ShopSheet({ shop, onClose }: { shop: Shop | null; onClos
               )}
             </div>
           ))}
+          {children}
           <p className="text-xs text-cream/45">{t.village.placeholderNote}</p>
         </div>
       )}

@@ -18,18 +18,19 @@ export type Product = {
   url: string | null;
 };
 
-export type Shop = {
+/** 가게 공통 정보(걸어 다니는 3D 마을은 이것만 씀) */
+export type ShopInfo = {
   id: string;
   name: Text;
   tagline: Text;
   /** 지붕·간판 색 */
   roof: string;
   wall: string;
-  /** 2.5D 마을 그림 위 위치(viewBox 0 0 360 420 기준) */
-  x: number;
-  y: number;
   products: Product[];
 };
+
+/** 2.5D 마을 그림에도 나오는 가게(viewBox 0 0 360 420 기준 위치) */
+export type Shop = ShopInfo & { x: number; y: number };
 
 const placeholder = (ko: string, en: string): Product[] =>
   [1, 2].map((n) => ({
@@ -46,3 +47,12 @@ export const SHOPS: Shop[] = [
   { id: "knit", name: { ko: "털실 가게", en: "Yarn Shop" }, tagline: { ko: "목도리와 장갑", en: "Scarves and mittens" }, roof: "#b04a7a", wall: "#f7e7ee", x: 180, y: 305, products: placeholder("니트", "Knit") },
   { id: "tea", name: { ko: "모퉁이 찻집", en: "Corner Tea House" }, tagline: { ko: "코코아 한 잔 쉬어 가기", en: "Stop for a cup of cocoa" }, roof: "#7a4f2f", wall: "#f4e6d2", x: 290, y: 280, products: placeholder("음료", "Drink") },
 ];
+
+/** 걸어 다니는 3D 마을에만 있는 가게(2.5D 지도에는 자리가 없어 따로 둠) */
+export const EXTRA_SHOPS: ShopInfo[] = [
+  { id: "candy", name: { ko: "줄무늬 사탕 가게", en: "Striped Candy Shop" }, tagline: { ko: "지팡이 사탕과 마시멜로", en: "Candy canes and marshmallows" }, roof: "#e0577a", wall: "#fde3ec", products: placeholder("사탕", "Candy") },
+  { id: "music", name: { ko: "오르골 악기점", en: "Music Box Store" }, tagline: { ko: "태엽을 감으면 울리는 겨울 노래", en: "Wind it up for a winter tune" }, roof: "#3b5a8f", wall: "#e5ecf7", products: placeholder("오르골", "Music box") },
+  { id: "lanterns", name: { ko: "등불 공방", en: "Lantern Studio" }, tagline: { ko: "소원을 담아 띄우는 종이 등불", en: "Paper lanterns to carry a wish" }, roof: "#b5892b", wall: "#fff3d6", products: placeholder("등불", "Lantern") },
+];
+
+export const WORLD_SHOPS: ShopInfo[] = [...SHOPS, ...EXTRA_SHOPS];
