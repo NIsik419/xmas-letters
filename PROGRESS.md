@@ -41,4 +41,7 @@
 - 실제 배포: 외부 계정이 필요해 하지 않고 README에 절차만 기록.
 
 ## 남은 TODO
-M3 트리, M4 봉인 편지·소원, M5 마을, M6 출시 준비
+- `feature/mvp` → `main` 병합(병합은 Koin 결정)
+- 배포(Vercel 권장)와 `NEXT_PUBLIC_SITE_URL` 설정, 실기기·카카오 미리보기 확인(RELEASE_CHECKLIST.md)
+- 마을 가게 실제 상품·링크(`src/config/shops.ts`)
+- (선택) 카카오 SDK 공유 버튼, 방문 통계
