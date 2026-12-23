@@ -26,8 +26,8 @@ export function buildGround(disposables: Array<{ dispose(): void }>) {
   const colors = new Float32Array(pos.count * 3);
   const snow = new THREE.Color("#e9effc");
   const snowShade = new THREE.Color("#d5def5");
-  const road = new THREE.Color("#a29fb6");
-  const roadEdge = new THREE.Color("#cbc6dc");
+  const road = new THREE.Color("#928ca8");
+  const roadEdge = new THREE.Color("#c3bfd6");
   const plaza = new THREE.Color("#b3aec4");
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
@@ -442,7 +442,7 @@ export function buildBackdrop(disposables: Array<{ dispose(): void }>) {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand(i) * 3);
     m.compose(new THREE.Vector3(Math.sin(a) * d, h / 2 - 2, Math.cos(a) * d), q, new THREE.Vector3(w, h, w));
     im.setMatrixAt(i, m);
-    m.compose(new THREE.Vector3(Math.sin(a) * d, h - 2 - h * 0.15, Math.cos(a) * d), q, new THREE.Vector3(w * 0.3, h * 0.3, w * 0.3));
+    m.compose(new THREE.Vector3(Math.sin(a) * d, h - 2 - h * 0.15 + 0.4, Math.cos(a) * d), q, new THREE.Vector3(w * 0.33, h * 0.3, w * 0.33));
     ic.setMatrixAt(i, m);
   }
   group.add(im, ic);

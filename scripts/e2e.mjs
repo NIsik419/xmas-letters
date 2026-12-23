@@ -170,6 +170,49 @@ await step("3D 끄기(?3d=0): 기존 메뉴형 첫 화면", async () => {
   await p.waitForSelector("text=더 놀거리");
 });
 
+await step("걸어 다니는 마을(/world): 걷기·벽 충돌·우체국 실내·창구에서 카드 쓰기", async () => {
+  const p = await page();
+  await p.goto(base + "/?3d=1");
+  await p.waitForSelector("[data-enter-world]", { timeout: 20000 });
+  await p.goto(base + "/world?q=0");
+  await p.waitForFunction(() => window.__noonkkotWorld?.state().ready, null, { timeout: 60000 });
+  const w = (fn, arg) => p.evaluate(fn, arg);
+  // 1) 앞으로 걷기
+  const z0 = await w(() => window.__noonkkotWorld.state().z);
+  await p.keyboard.down("w");
+  await p.waitForTimeout(2000);
+  await p.keyboard.up("w");
+  const z1 = await w(() => window.__noonkkotWorld.state().z);
+  if (!(z1 < z0 - 0.5)) throw new Error(`did not walk: ${z0} -> ${z1}`);
+  // 2) 장난감 공방 벽(정면 x=-7)으로 걸어 들어가도 뚫리지 않음
+  await w(() => window.__noonkkotWorld.teleport(-5.2, 30, -Math.PI / 2));
+  await p.keyboard.down("w");
+  await p.waitForTimeout(2500);
+  await p.keyboard.up("w");
+  const x = await w(() => window.__noonkkotWorld.state().x);
+  if (x < -6.6) throw new Error(`walked into the wall: x=${x}`);
+  // 3) 우체국 문 앞 → E → 실내
+  await w(() => window.__noonkkotWorld.teleport(0, -20, Math.PI));
+  await p.waitForSelector("[data-prompt='post']", { timeout: 10000 });
+  await p.keyboard.press("e");
+  await p.waitForSelector("[data-world='3d'][data-area='post']", { timeout: 15000 });
+  // 4) 창구 → 패널 → 카드 쓰기로 이동
+  await w(() => window.__noonkkotWorld.teleport(300, 0.5, Math.PI));
+  await p.waitForSelector("[data-prompt='post-desk']", { timeout: 10000 });
+  await p.click("[data-prompt='post-desk']");
+  await p.click("text=크리스마스 카드 쓰기");
+  await p.waitForURL(/\/card\/new/);
+  await p.waitForSelector("#message");
+});
+
+await step("걸어 다니는 마을: 예전 카드 링크는 그대로 열림", async () => {
+  if (!cardUrl) throw new Error("no card url");
+  const p = await page();
+  await p.goto(cardUrl);
+  await p.click('button[aria-label*="봉투 열기"]');
+  await p.waitForSelector("text=From. 서준", { timeout: 8000 });
+});
+
 await browser.close();
 if (errors.length) {
   failed++;

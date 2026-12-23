@@ -66,6 +66,11 @@ export type WorldState = {
   collected: number;
   speed: number;
   ready: boolean;
+  /** 한 프레임의 장면 갱신(렌더 제외)에 든 평균 시간(ms) */
+  updateMs: number;
+  /** 그리기 호출 수·삼각형 수(마지막 프레임) */
+  calls: number;
+  triangles: number;
 };
 
 export type WorldController = {
@@ -206,7 +211,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   const glowPoints: THREE.Vector3[] = [];
   const chimneys: THREE.Vector3[] = [];
   const ctx: BuildCtx = { solid: S, glow: L, signs, glowPoints, chimneys, eaves: [], disposables, label: opts.label };
-  for (const b of BUILDINGS) buildBuilding(b, ctx);
+  const roofTops = BUILDINGS.map((b) => buildBuilding(b, ctx).ridgeTop);
   const props: PropsOut = { bulbs: [], glowPoints, treeSlots: [], treeStar: new THREE.Vector3() };
   buildTree(S, L, props);
   buildLamps(S, L, props);
@@ -313,6 +318,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   // ---------- 충돌 ----------
   const outColliders: Collider[] = buildColliders();
   const buildingBoxes = outColliders.slice(0, BUILDINGS.length) as BoxCollider[];
+  const thinPosts = outColliders.filter((c): c is Extract<Collider, { kind: "circle" }> => c.kind === "circle" && c.r < 1.2);
 
   // ---------- 캐릭터 ----------
   const player = makePerson(PLAYER_LOOK);
@@ -842,9 +848,18 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
         sampleV.lerpVectors(lookAt, out, k);
         for (let bi = 0; bi < buildingBoxes.length; bi++) {
           const b = buildingBoxes[bi];
-          if (sampleV.y < BUILDINGS[bi].h + 2.5 && insideBox({ x: sampleV.x, z: sampleV.z }, b, 0.4)) {
+          if (sampleV.y < roofTops[bi] + 1 && insideBox({ x: sampleV.x, z: sampleV.z }, b, 0.4)) {
             best = Math.min(best, (s - 1) / 14);
             break;
+          }
+        }
+        // 가로등·눈사람 같은 가는 기둥도 카메라 앞을 막지 않게
+        if (best === 1 && s > 3 && sampleV.y < 4.8) {
+          for (const c of thinPosts) {
+            if (Math.hypot(sampleV.x - c.x, sampleV.z - c.z) < c.r + 0.45) {
+              best = (s - 1) / 14;
+              break;
+            }
           }
         }
         if (best < 1) break;
@@ -880,6 +895,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   let disposed = false;
   let lightTick = 0;
   let readySent = false;
+  let updateMs = 0;
 
   function updatePlayer(dt: number) {
     let ix = joy.x;
@@ -942,6 +958,14 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     for (const n of npcs) {
       const p = n.rig.root.position;
       const d = Math.hypot(p.x - pos.x, p.z - pos.z);
+      // 멀리 있는 사람은 숨기고, 그림자는 가까운 사람만(그리기 호출 줄이기)
+      const dc = Math.hypot(p.x - camera.position.x, p.z - camera.position.z);
+      n.rig.root.visible = area === "out" && dc < 42;
+      const shadow = dc < 18;
+      if (n.rig.root.userData.shadow !== shadow) {
+        n.rig.root.userData.shadow = shadow;
+        n.rig.root.traverse((o) => ((o as THREE.Mesh).castShadow = shadow));
+      }
       const nearMe = area === "out" && d < 4.2;
       if (nearMe && d < closestD) {
         closest = n;
@@ -1235,12 +1259,14 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     const rawDt = timer.getDelta();
     const dt = Math.min(0.05, rawDt);
     now += dt;
+    const t0 = performance.now();
     updatePlayer(dt);
     updateNpcs(dt);
     updateInteract();
     updateCollect();
     updateAmbient(dt);
     updateCamera(dt);
+    updateMs += (performance.now() - t0 - updateMs) * 0.05;
     if (useBloom && composer && area === "out") composer.render();
     else renderer.render(scene, camera);
     if (!readySent) {
@@ -1345,7 +1371,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     setPhotoMode: (on) => {
       photo = on;
       if (on) {
-        camTarget = { yaw: facing, pitch: 0.18, dist: 4.2 };
+        camTarget = { yaw: facing, pitch: 0.16, dist: 5.4 };
       } else {
         camTarget = { yaw: facing - Math.PI, pitch: area === "out" ? 0.36 : 0.42, dist: area === "out" ? 8.5 : 5.2 };
         pose = "none";
@@ -1388,6 +1414,9 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       collected: got.size,
       speed: moveSpeed,
       ready: readySent && introT >= 1,
+      updateMs,
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
     }),
     dispose,
   };

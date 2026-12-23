@@ -151,6 +151,13 @@ export default function Village3DHome({ forced, onFallback }: Props) {
         role="img"
       />
       <HomeShell loading={!ready} hideTitle={target !== null}>
+        <Link href="/world" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-cream px-4 text-sm font-semibold text-night-950 shadow-lg" data-enter-world>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+            <circle cx="13" cy="4.5" r="2" fill="currentColor" />
+            <path d="M9 21l2-6 3 2v4M8 11l3-3 3 2 3 1M11 8l-1 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {t.world.enter}
+        </Link>
         <button type="button" onClick={takePhoto} disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 bg-night-900/70 px-4 text-sm text-cream backdrop-blur">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

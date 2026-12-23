@@ -88,6 +88,7 @@ async function main() {
   await check("소원 카드", "/wish", (h, r) => (r.status === 200 && h.includes("소원 카드 만들기") ? null : `status ${r.status}`));
   await check("산타에게 편지", "/santa", (h, r) => (r.status === 200 && h.includes("북극으로 보내기") ? null : `status ${r.status}`));
   await check("마을", "/village", (h, r) => (r.status === 200 && h.includes("따끈 빵집") ? null : `status ${r.status}`));
+  await check("걸어 다니는 마을", "/world", (h, r) => (r.status === 200 && h.includes("눈꽃 마을 걷기") ? null : `status ${r.status}`));
   await check("404", "/no-such-page", (h, r) => (r.status === 404 && h.includes("길을 잃었어요") ? null : `status ${r.status}`));
 
   console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");

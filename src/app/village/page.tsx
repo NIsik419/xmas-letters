@@ -24,6 +24,9 @@ export default async function VillagePage() {
           <BellMusic />
         </div>
         <Village />
+        <Link href="/world" className="btn-secondary mt-6 h-12 w-full">
+          {t.world.enter}
+        </Link>
         <div className="mt-8 grid grid-cols-2 gap-3">
           <Link href="/card/new" className="btn-primary">{t.landing.makeCard}</Link>
           <Link href="/tree/new" className="btn-red">{t.landing.makeTree}</Link>
