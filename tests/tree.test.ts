@@ -8,8 +8,8 @@ import {
 const base: Tree = { id: "abcd2345", name: "하늘", ornaments: [{ slot: 0, type: "star", by: "", message: "" }], lang: "ko" };
 
 describe("tree", () => {
-  it("has 12 ornament types", () => {
-    expect(ORNAMENTS).toHaveLength(12);
+  it("has 13 ornament types (12 + flag)", () => {
+    expect(ORNAMENTS).toHaveLength(13);
   });
 
   it("round-trips", () => {

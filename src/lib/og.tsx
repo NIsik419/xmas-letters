@@ -7,7 +7,7 @@ import { ImageResponse } from "next/og";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-export type OgVariant = "home" | "card" | "tree" | "letter" | "wish";
+export type OgVariant = "home" | "card" | "tree" | "letter" | "wish" | "seoul" | "badge" | "type" | "lantern";
 
 const CAPTION: Record<OgVariant, string> = {
   home: "Christmas cards & trees, shared by link",
@@ -15,7 +15,30 @@ const CAPTION: Record<OgVariant, string> = {
   tree: "Hang an ornament on my tree",
   letter: "A sealed letter for Christmas morning",
   wish: "Make a Christmas wish",
+  seoul: "Your First Christmas in Seoul",
+  badge: "A Seoul Christmas badge",
+  type: "What's your Seoul Christmas type?",
+  lantern: "A New Year wish lantern",
 };
+
+function Tower() {
+  return (
+    <svg width="440" height="380" viewBox="0 0 220 190">
+      <path d="M0 190 V120 Q50 86 100 104 Q130 70 160 98 Q190 90 220 110 V190Z" fill="#1c2558" />
+      <rect x="126" y="40" width="8" height="66" fill="#e9ecfb" />
+      <rect x="112" y="58" width="36" height="12" rx="3" fill="#e9ecfb" />
+      <rect x="116" y="61" width="28" height="4" fill="#ffcf70" />
+      <rect x="128.5" y="16" width="3" height="26" fill="#e9ecfb" />
+      <rect x="0" y="160" width="220" height="30" fill="#0a1736" />
+      <path d="M0 166 Q110 140 220 166" fill="none" stroke="#8fb6ff" strokeWidth="3" />
+      <circle cx="40" cy="160" r="3" fill="#ffcf70" />
+      <circle cx="80" cy="153" r="3" fill="#ff8fb1" />
+      <circle cx="120" cy="151" r="3" fill="#7fe0a8" />
+      <circle cx="160" cy="154" r="3" fill="#8fb6ff" />
+      <circle cx="195" cy="161" r="3" fill="#ffcf70" />
+    </svg>
+  );
+}
 
 function Stars() {
   const stars = Array.from({ length: 40 }, (_, i) => ({
@@ -88,7 +111,8 @@ function House() {
 }
 
 export function renderOg(variant: OgVariant) {
-  const art = variant === "card" || variant === "letter" ? <Envelope /> : variant === "tree" ? <Tree /> : <House />;
+  const seoul = variant === "seoul" || variant === "badge" || variant === "type" || variant === "lantern";
+  const art = variant === "card" || variant === "letter" ? <Envelope /> : variant === "tree" ? <Tree /> : seoul ? <Tower /> : <House />;
   return new ImageResponse(
     (
       <div
@@ -116,7 +140,7 @@ export function renderOg(variant: OgVariant) {
           }}
         />
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", paddingLeft: 80, width: 640 }}>
-          <div style={{ fontSize: 30, color: "#ffcf70", letterSpacing: 4 }}>SNOWFLAKE POST</div>
+          <div style={{ fontSize: 30, color: "#ffcf70", letterSpacing: 4 }}>{seoul ? "SNOWFLAKE POST · SEOUL" : "SNOWFLAKE POST"}</div>
           <div style={{ fontSize: 92, fontWeight: 700, lineHeight: 1.05, marginTop: 18 }}>Merry</div>
           <div style={{ fontSize: 92, fontWeight: 700, lineHeight: 1.05 }}>Christmas</div>
           <div style={{ fontSize: 34, marginTop: 28, color: "rgba(255,246,229,0.8)" }}>{CAPTION[variant]}</div>

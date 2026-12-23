@@ -110,6 +110,7 @@ const ORN_LOOK: Record<OrnamentType, { geo: keyof typeof G; color: string; s: nu
   sock: { geo: "box", color: "#e0433c", s: 0.4 },
   flake: { geo: "sphereLo", color: "#dff0ff", s: 0.55 },
   heart: { geo: "sphere", color: "#ff7fb0", s: 0.48 },
+  flag: { geo: "sphere", color: "#8fb6ff", s: 0.5 },
 };
 
 function angleLerp(a: number, b: number, k: number) {

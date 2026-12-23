@@ -1,7 +1,9 @@
 import { cleanText, decodeState, encodeState, type DecodeResult } from "./codec";
 import type { Lang } from "@/i18n/config";
 
-export const CARD_DESIGNS = [{ id: "snowy" }, { id: "cozy" }, { id: "forest" }] as const;
+/** 뒤의 세 개는 M4 서울 풍경. 새 디자인은 끝에만 더해 옛 링크와 맞춥니다 */
+export const CARD_DESIGNS = [{ id: "snowy" }, { id: "cozy" }, { id: "forest" }, { id: "namsan" }, { id: "hanok" }, { id: "hanriver" }] as const;
+export const SEOUL_DESIGNS: readonly CardDesign[] = ["namsan", "hanok", "hanriver"];
 
 export type CardDesign = (typeof CARD_DESIGNS)[number]["id"];
 

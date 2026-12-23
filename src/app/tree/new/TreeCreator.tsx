@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import CharCount from "@/components/CharCount";
 import Ornament from "@/components/Ornament";
+import CountrySelect from "@/components/seoul/CountrySelect";
+import { getMyCountry, isCountry, setMyCountry } from "@/lib/seoul/countries";
 import { cleanText, shortId, textLength } from "@/lib/codec";
 import { listMyTrees, saveMyTree } from "@/lib/myTrees";
 import { TREE_LIMITS, treePath, type Tree } from "@/lib/tree";
@@ -16,11 +18,21 @@ export default function TreeCreator() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState<Tree[]>([]);
+  const [seoul, setSeoul] = useState(false);
+  const [country, setCountry] = useState("");
+  const [back, setBack] = useState("");
 
   useEffect(() => {
-    // 이 기기에 저장된 내 트리 목록(브라우저 저장소)은 마운트 후에만 읽을 수 있어요.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // 이 기기에 저장된 내 트리 목록·나라와 주소의 ?seoul=1&back=이름 은 마운트 후에만 읽을 수 있어요.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setMine(listMyTrees());
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("seoul") === "1") setSeoul(true);
+    const b = cleanText(q.get("back") ?? "", TREE_LIMITS.name);
+    if (b) setBack(b);
+    const c = q.get("c");
+    setCountry(isCountry(c) ? c : getMyCountry() ?? "");
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   function onSubmit(e: React.FormEvent) {
@@ -38,8 +50,17 @@ export default function TreeCreator() {
       ],
       lang,
     };
+    if (seoul) {
+      tree.seoul = true;
+      if (isCountry(country)) {
+        tree.country = country;
+        setMyCountry(country);
+        // 주인 자리에 내 나라 국기를 하나 달아 둡니다
+        tree.ornaments.push({ slot: 4, type: "flag", by: "", message: "", country });
+      }
+    }
     saveMyTree(tree);
-    router.push(treePath(tree));
+    router.push(treePath(tree) + (back ? `?back=${encodeURIComponent(back)}` : ""));
   }
 
   return (
@@ -67,6 +88,14 @@ export default function TreeCreator() {
           />
           <p id="name-err" className="mt-1 min-h-4 text-xs text-berry">{error}</p>
         </div>
+        <label className="flex items-start gap-3 rounded-2xl bg-white/5 p-3">
+          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ffcf70]" checked={seoul} onChange={(e) => setSeoul(e.target.checked)} data-seoul-toggle />
+          <span>
+            <span className="block text-sm font-semibold">{t.seoul.seoulTree}</span>
+            <span className="block text-xs text-cream/60">{t.seoul.seoulTreeNote}</span>
+          </span>
+        </label>
+        {seoul && <CountrySelect id="country" value={country} onChange={setCountry} label={t.seoul.countryLabel} />}
         <button type="submit" disabled={busy} className="btn-red h-14 text-lg">
           {busy ? t.tree.creating : t.tree.create}
         </button>

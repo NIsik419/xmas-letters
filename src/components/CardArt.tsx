@@ -1,6 +1,6 @@
 import type { CardDesign } from "@/lib/card";
 
-/** 카드 앞면 배경(디자인 3종). 모두 직접 그린 SVG/그라디언트. */
+/** 카드 앞면 배경(디자인 6종, 뒤 3종은 서울 풍경). 모두 직접 그린 SVG/그라디언트. */
 export const DESIGN_STYLES: Record<CardDesign, { bg: string; ink: string; paper: string; accent: string }> = {
   snowy: {
     bg: "linear-gradient(180deg, #1b2b5c 0%, #0e1838 100%)",
@@ -19,6 +19,24 @@ export const DESIGN_STYLES: Record<CardDesign, { bg: string; ink: string; paper:
     ink: "#21352b",
     paper: "#f6fbf3",
     accent: "#2e7d57",
+  },
+  namsan: {
+    bg: "linear-gradient(180deg, #121a45 0%, #2b2f6e 70%, #4a3f7a 100%)",
+    ink: "#26244a",
+    paper: "#f7f6ff",
+    accent: "#5b54c9",
+  },
+  hanok: {
+    bg: "linear-gradient(180deg, #2a3a5e 0%, #4a5a80 100%)",
+    ink: "#3a2a22",
+    paper: "#fffaf2",
+    accent: "#9a3b2f",
+  },
+  hanriver: {
+    bg: "linear-gradient(180deg, #0c1533 0%, #13264f 60%, #0a1a36 100%)",
+    ink: "#1c2b45",
+    paper: "#f3f8ff",
+    accent: "#2f6fb5",
   },
 };
 
@@ -60,6 +78,65 @@ export default function CardArt({ design, className = "" }: { design: CardDesign
           ))}
           <path d="M100 8 l4 9 10 1-7.5 6.7 2.2 9.8-8.7-5-8.7 5 2.2-9.8L86 18l10-1z" fill="#ffcf70" />
           <path d="M0 128 H200 V140 H0Z" fill="#eaf4ee" />
+        </svg>
+      )}
+      {design === "namsan" && (
+        <svg viewBox="0 0 200 140" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
+          {Array.from({ length: 22 }, (_, i) => (
+            <circle key={i} cx={(i * 53) % 200} cy={(i * 23) % 70} r={(i % 3) * 0.6 + 0.6} fill="#fff" opacity="0.7" />
+          ))}
+          <path d="M0 140 V96 Q40 70 80 82 Q100 58 120 80 Q160 68 200 92 V140Z" fill="#1c2558" />
+          <rect x="98" y="34" width="4" height="40" fill="#e9ecfb" />
+          <rect x="90" y="46" width="20" height="7" rx="2" fill="#e9ecfb" />
+          <rect x="92" y="48" width="16" height="2.5" fill="#ffcf70" />
+          <rect x="99.3" y="22" width="1.4" height="14" fill="#e9ecfb" />
+          {Array.from({ length: 14 }, (_, i) => (
+            <rect key={`b${i}`} x={i * 15} y={112 - ((i * 37) % 22)} width="12" height={40} fill={i % 2 ? "#141b3f" : "#18204a"} />
+          ))}
+          {Array.from({ length: 30 }, (_, i) => (
+            <rect key={`w${i}`} x={(i * 29) % 196 + 2} y={116 + ((i * 7) % 18)} width="2" height="3" fill="#ffcf70" opacity="0.8" />
+          ))}
+          <circle cx="160" cy="26" r="9" fill="#fff4cc" />
+        </svg>
+      )}
+      {design === "hanok" && (
+        <svg viewBox="0 0 200 140" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
+          {Array.from({ length: 26 }, (_, i) => (
+            <circle key={i} cx={(i * 41) % 200} cy={(i * 31) % 90} r={(i % 3) + 0.8} fill="#fff" opacity="0.7" />
+          ))}
+          <path d="M28 70 Q100 52 172 70 Q166 62 160 58 Q100 42 40 58 Q34 62 28 70Z" fill="#3a3540" />
+          <path d="M30 66 Q100 50 170 66 Q164 59 158 56 Q100 44 42 56 Q36 59 30 66Z" fill="#f4f7ff" />
+          <rect x="44" y="70" width="112" height="40" fill="#c9a77a" />
+          {[52, 80, 108, 136].map((x) => (
+            <rect key={x} x={x} y="76" width="20" height="26" fill="#ffdf9e" stroke="#7a4f2f" strokeWidth="1.5" />
+          ))}
+          {[52, 80, 108, 136].map((x) => (
+            <path key={`l${x}`} d={`M${x + 10} 76 V102 M${x} 89 H${x + 20}`} stroke="#7a4f2f" strokeWidth="0.8" />
+          ))}
+          <rect x="38" y="108" width="124" height="6" fill="#8a6a4a" />
+          <path d="M0 122 Q60 112 120 120 T200 116 V140 H0Z" fill="#eef3ff" />
+          <circle cx="40" cy="30" r="8" fill="#fff4cc" />
+        </svg>
+      )}
+      {design === "hanriver" && (
+        <svg viewBox="0 0 200 140" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
+          {Array.from({ length: 24 }, (_, i) => (
+            <circle key={i} cx={(i * 47) % 200} cy={(i * 19) % 50} r="0.8" fill="#fff" opacity="0.8" />
+          ))}
+          {Array.from({ length: 16 }, (_, i) => (
+            <rect key={`b${i}`} x={i * 13} y={58 - ((i * 29) % 26)} width="11" height="40" fill={i % 2 ? "#1a2650" : "#22305e"} />
+          ))}
+          <rect x="0" y="86" width="200" height="54" fill="#0a1736" />
+          <path d="M0 92 Q100 64 200 92" fill="none" stroke="#8fb6ff" strokeWidth="2" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <path key={`c${i}`} d={`M${10 + i * 22} ${92 - Math.sin(((10 + i * 22) / 200) * Math.PI) * 28 + 2} V92`} stroke="#8fb6ff" strokeWidth="0.8" opacity="0.6" />
+          ))}
+          {Array.from({ length: 18 }, (_, i) => (
+            <circle key={`l${i}`} cx={6 + i * 11.5} cy={92 - Math.sin(((6 + i * 11.5) / 200) * Math.PI) * 28} r="1.6" fill={["#ffcf70", "#ff8fb1", "#7fe0a8", "#8fb6ff"][i % 4]} />
+          ))}
+          {Array.from({ length: 18 }, (_, i) => (
+            <rect key={`r${i}`} x={6 + i * 11.5 - 0.6} y={100 + (i % 3) * 4} width="1.2" height={10 + (i % 4) * 3} fill={["#ffcf70", "#ff8fb1", "#7fe0a8", "#8fb6ff"][i % 4]} opacity="0.35" />
+          ))}
         </svg>
       )}
     </div>

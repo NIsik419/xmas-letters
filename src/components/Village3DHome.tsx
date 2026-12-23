@@ -158,6 +158,10 @@ export default function Village3DHome({ forced, onFallback }: Props) {
           </svg>
           {t.world.enter}
         </Link>
+        <Link href="/seoul" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 bg-night-900/70 px-4 text-sm text-cream backdrop-blur" data-seoul-chip>
+          <span aria-hidden>🇰🇷</span>
+          {t.seoul.homeChip}
+        </Link>
         <button type="button" onClick={takePhoto} disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 bg-night-900/70 px-4 text-sm text-cream backdrop-blur">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

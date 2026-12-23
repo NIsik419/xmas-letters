@@ -1,12 +1,34 @@
+import { countryOf } from "@/lib/seoul/countries";
 import type { OrnamentType } from "@/lib/tree";
+import FlagFill from "./FlagFill";
 
-/** 오너먼트 12종. viewBox 0 0 40 40, 직접 그린 SVG. */
-export default function Ornament({ type, size = 32, title }: { type: OrnamentType; size?: number; title?: string }) {
+/** 오너먼트 13종(국기 포함). viewBox 0 0 40 40, 직접 그린 SVG. */
+export default function Ornament({ type, size = 32, title, country }: { type: OrnamentType; size?: number; title?: string; country?: string }) {
+  // 같은 나라면 같은 모양의 clipPath라 id가 겹쳐도 그림이 같습니다(서버 컴포넌트에서도 쓰도록 훅 없이).
+  const clip = `orn-flag-${country ?? "XX"}`;
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
       {title && <title>{title}</title>}
-      {renderShape(type)}
+      {type === "flag" ? <FlagBall code={country} clip={clip} /> : renderShape(type)}
     </svg>
+  );
+}
+
+/** 나라 국기 무늬 방울. 나라가 없으면 지구 색 */
+function FlagBall({ code, clip }: { code?: string; clip: string }) {
+  const c = countryOf(code) ?? countryOf("XX")!;
+  return (
+    <g>
+      <rect x="16" y="4" width="8" height="6" rx="1.5" fill="#c9a24a" />
+      <clipPath id={clip}>
+        <circle cx="20" cy="23" r="13" />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <FlagFill country={c} x={7} y={10} w={26} h={26} />
+      </g>
+      <circle cx="20" cy="23" r="13" fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth="1" />
+      <ellipse cx="15" cy="17" rx="3.5" ry="2.2" fill="#fff" opacity="0.45" transform="rotate(-30 15 17)" />
+    </g>
   );
 }
 

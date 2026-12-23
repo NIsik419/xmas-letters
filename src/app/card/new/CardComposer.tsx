@@ -7,12 +7,15 @@ import ShareActions from "@/components/ShareActions";
 import { CARD_DESIGNS, CARD_LIMITS, cardPath, type Card, type CardDesign } from "@/lib/card";
 import { cleanText, textLength } from "@/lib/codec";
 import { cardShareText } from "@/lib/shareText";
+import { CARD_TEMPLATES, templatesFor } from "@/lib/seoul/templates";
 import { useI18n } from "@/i18n/client";
 
 
-export default function CardComposer({ initialTo = "", initialFrom = "" }: { initialTo?: string; initialFrom?: string }) {
+export default function CardComposer({ initialTo = "", initialFrom = "", seoul = false }: { initialTo?: string; initialFrom?: string; seoul?: boolean }) {
   const { t, lang } = useI18n();
-  const [design, setDesign] = useState<CardDesign>("snowy");
+  const [design, setDesign] = useState<CardDesign>(seoul ? "namsan" : "snowy");
+  // 템플릿 언어는 영어가 기본
+  const [tplLang, setTplLang] = useState("en");
   const [to, setTo] = useState(initialTo);
   const [from, setFrom] = useState(initialFrom);
   const [message, setMessage] = useState("");
@@ -68,7 +71,7 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
     <form onSubmit={onSubmit} noValidate className="grid gap-6">
       <fieldset>
         <legend className="field-label">{t.card.design}</legend>
-        <div className="grid grid-cols-3 gap-2" role="radiogroup">
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" data-designs>
           {CARD_DESIGNS.map((d) => (
             <label
               key={d.id}
@@ -127,6 +130,33 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
           <p id="from-err" className="mt-1 min-h-4 text-xs text-berry">{show("from")}</p>
         </div>
       </div>
+
+      <details open={seoul} className="rounded-2xl bg-white/5 p-3" data-templates>
+        <summary className="cursor-pointer text-sm font-semibold text-glow-soft">{t.seoul.templates}</summary>
+        <div className="mt-3 grid gap-2">
+          <label htmlFor="tpl-lang" className="text-xs text-cream/60">
+            {t.seoul.templateLang}
+          </label>
+          <select id="tpl-lang" className="field" value={tplLang} onChange={(e) => setTplLang(e.target.value)}>
+            {CARD_TEMPLATES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+          {templatesFor(tplLang).lines.map((line) => (
+            <button
+              key={line}
+              type="button"
+              onClick={() => setMessage(line)}
+              className="rounded-xl bg-white/5 px-3 py-2 text-left text-sm leading-snug text-cream/85 hover:bg-white/10"
+              aria-label={`${t.seoul.useTemplate}: ${line}`}
+            >
+              {line}
+            </button>
+          ))}
+        </div>
+      </details>
 
       <div>
         <div className="flex items-end justify-between">

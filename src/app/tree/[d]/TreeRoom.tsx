@@ -7,16 +7,26 @@ import Ornament from "@/components/Ornament";
 import ShareActions from "@/components/ShareActions";
 import Sheet from "@/components/Sheet";
 import TreeArt from "@/components/TreeArt";
+import CountryRanking from "@/components/seoul/CountryRanking";
+import CountrySelect from "@/components/seoul/CountrySelect";
+import PosterButton from "@/components/seoul/PosterButton";
+import { countryName, getMyCountry, isCountry, setMyCountry } from "@/lib/seoul/countries";
 import { cleanText, MAX_ENCODED_LENGTH, textLength } from "@/lib/codec";
 import { getMyTree, saveMyTree } from "@/lib/myTrees";
 import { treeShareText } from "@/lib/shareText";
 import { useI18n } from "@/i18n/client";
 import {
   encodeTree, freeSlots, mergeTrees, ORNAMENTS, placeOrnament, removeOrnament,
-  SLOTS, TREE_LIMITS, treePath, type Ornament as OrnamentT, type OrnamentType, type Tree,
+  SLOTS, TREE_LIMITS, treeCountryRanking, treePath, type Ornament as OrnamentT, type OrnamentType, type Tree,
 } from "@/lib/tree";
 
 type Mode = "loading" | "owner" | "visitor";
+
+/** 포스터에 그릴 오너먼트 색(국기는 나라 무늬로 따로) */
+const ORN_COLORS: Record<OrnamentType, string> = {
+  star: "#ffcf70", red: "#d64545", gold: "#e7b448", blue: "#5b8cff", cane: "#ff7a7a", bell: "#e7b448",
+  gift: "#d23a3a", snowman: "#ffffff", cookie: "#b8743a", sock: "#e0433c", flake: "#dff0ff", heart: "#ff7fb0", flag: "#8fb6ff",
+};
 
 export default function TreeRoom({ initial }: { initial: Tree }) {
   const { t, lang } = useI18n();
@@ -32,7 +42,9 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
   const [addedCount, setAddedCount] = useState(0);
 
   // 선택 상태(시트 입력값)
-  const [choice, setChoice] = useState<OrnamentType>("red");
+  const [choice, setChoice] = useState<OrnamentType>(initial.seoul ? "flag" : "red");
+  const [country, setCountry] = useState("");
+  const [back, setBack] = useState("");
   const [by, setBy] = useState("");
   const [msg, setMsg] = useState("");
   const [formError, setFormError] = useState("");
@@ -44,6 +56,8 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
   }, []);
 
   useEffect(() => {
+    // ?back=이름(답례를 부탁할 사람)은 주소를 정리하기 전에 읽어 둡니다
+    const backName = cleanText(new URLSearchParams(window.location.search).get("back") ?? "", TREE_LIMITS.name);
     const mine = getMyTree(initial.id);
     if (mine) {
       const { tree: merged, added } = mergeTrees(mine, initial);
@@ -55,6 +69,9 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
     } else {
       setMode("visitor");
     }
+    // 내 나라(이 기기에 저장)
+    setCountry(getMyCountry() ?? "");
+    if (backName) setBack(backName);
   }, [initial, sync]);
 
   useEffect(() => {
@@ -70,6 +87,7 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
   }, [toast]);
 
   const isOwner = mode === "owner";
+  const ranking = treeCountryRanking(tree);
   const free = freeSlots(tree);
   const friendOrnaments = tree.ornaments.filter((o) => o.by);
   const viewing = viewSlot !== null ? tree.ornaments.find((o) => o.slot === viewSlot) : undefined;
@@ -101,12 +119,21 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
       setFormError(t.common.reduceText);
       return;
     }
+    const myCountry = isOwner ? tree.country ?? country : country;
+    if (choice === "flag" && !isCountry(myCountry)) {
+      setFormError(t.seoul.countryLabel);
+      return;
+    }
     const o: OrnamentT = {
       slot: pickSlot,
       type: choice,
       by: isOwner ? "" : name,
       message: isOwner ? "" : cleanText(msg, TREE_LIMITS.message),
     };
+    if (isCountry(myCountry)) {
+      o.country = myCountry;
+      setMyCountry(myCountry);
+    }
     const next = placeOrnament(tree, o);
     if (encodeTree(next).length > MAX_ENCODED_LENGTH) {
       setFormError(t.tree.overBudget);
@@ -172,7 +199,7 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
                 aria-label={o.by ? t.tree.byLabel(o.by, ornamentName(o.type), o.message) : ornamentName(o.type)}
               >
                 <span className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]">
-                  <Ornament type={o.type} size={30} />
+                  <Ornament type={o.type} country={o.country} size={30} />
                 </span>
               </button>
             );
@@ -216,6 +243,47 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
         )}
       </div>
 
+      {isOwner && back && (
+        <p className="mt-4 rounded-2xl bg-glow/10 px-4 py-3 text-sm text-glow-soft" data-back-banner>
+          {t.seoul.backBanner(back)}
+        </p>
+      )}
+
+      {mode === "visitor" && myVisitSlot !== null && (
+        <div className="mt-4 rounded-3xl border border-glow/30 bg-glow/5 p-4" data-back-cta>
+          <p className="text-sm font-semibold text-cream">{t.seoul.backTitle(tree.name)}</p>
+          <Link
+            href={`/tree/new?seoul=1&back=${encodeURIComponent(tree.name)}${isCountry(country) ? `&c=${country}` : ""}`}
+            className="btn-red mt-3 h-12 w-full"
+          >
+            {t.seoul.backCta}
+          </Link>
+        </div>
+      )}
+
+      {(tree.seoul || ranking.length > 0) && (
+        <div className="mt-6">
+          <CountryRanking ranking={ranking} title={t.seoul.rankTitle} note={t.seoul.rankNote} />
+        </div>
+      )}
+
+      {isOwner && (tree.seoul || ranking.length > 0) && (
+        <div className="mt-4">
+          <PosterButton
+            filename={`seoul-tree-${tree.id}.png`}
+            make={() => ({
+              kicker: t.seoul.kicker,
+              title: t.seoul.posterTreeTitle(tree.name),
+              lines: [t.seoul.posterTreeLine(tree.ornaments.length, ranking.length)],
+              art: { kind: "tree", ornaments: tree.ornaments.map((o) => ({ slot: o.slot, country: o.type === "flag" ? o.country : undefined, color: ORN_COLORS[o.type] })) },
+              flags: ranking,
+              cta: t.seoul.posterCta,
+              brand: t.site.name,
+            })}
+          />
+        </div>
+      )}
+
       <section aria-labelledby="msgs" className="mt-8">
         <h2 id="msgs" className="mb-3 text-base font-bold text-glow-soft">
           {t.tree.messages} {friendOrnaments.length > 0 && <span className="text-cream/60">{friendOrnaments.length}</span>}
@@ -234,7 +302,7 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
                   onClick={() => setViewSlot(o.slot)}
                   className="flex w-full items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 text-left hover:bg-white/10"
                 >
-                  <Ornament type={o.type} size={28} />
+                  <Ornament type={o.type} country={o.country} size={28} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{o.by}</span>
                     <span className="block truncate text-sm text-cream/70">{o.message || t.tree.onlyOrnament}</span>
@@ -274,12 +342,16 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
                   }`}
                 >
                   <input type="radio" name="orn" className="sr-only" checked={choice === o.id} onChange={() => setChoice(o.id)} />
-                  <Ornament type={o.id} size={34} />
+                  <Ornament type={o.id} country={isOwner ? tree.country ?? country : country} size={34} />
                   <span className="text-[11px] text-cream/75">{ornamentName(o.id)}</span>
                 </label>
               ))}
             </div>
           </fieldset>
+          {(choice === "flag" || tree.seoul) && !(isOwner && tree.country) && (
+            <CountrySelect id="orn-country" value={country} onChange={setCountry} label={tree.seoul ? t.seoul.countryLabel : t.seoul.countryOptional} />
+          )}
+          {choice === "flag" && <p className="-mt-2 text-xs text-cream/55">{t.seoul.flagHint}</p>}
           {!isOwner && (
             <>
               <div>
@@ -309,9 +381,12 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
         {viewing && (
           <div className="grid gap-4 text-center">
             <div className="mx-auto">
-              <Ornament type={viewing.type} size={72} />
+              <Ornament type={viewing.type} country={viewing.country} size={72} />
             </div>
-            <div className="text-sm text-cream/60">{ornamentName(viewing.type)}</div>
+            <div className="text-sm text-cream/60">
+              {ornamentName(viewing.type)}
+              {viewing.country && ` · ${countryName(viewing.country, lang)}`}
+            </div>
             {viewing.by ? (
               <p className="whitespace-pre-wrap rounded-2xl bg-white/5 px-4 py-4 font-serif text-lg">{viewing.message || t.tree.noMessage}</p>
             ) : (
@@ -334,7 +409,7 @@ export default function TreeRoom({ initial }: { initial: Tree }) {
         )}
         <ShareActions
           path={treePath(tree)}
-          text={treeShareText(tree, isOwner ? "owner" : "visitor", lang)}
+          text={isOwner && back ? t.seoul.backShare(back) : treeShareText(tree, isOwner ? "owner" : "visitor", lang)}
           title={t.tree.shareTitle(tree.name)}
           showOpen={false}
         />
