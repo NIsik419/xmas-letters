@@ -163,3 +163,8 @@ RELEASE_CHECKLIST.md 출시 체크리스트
 - 조작: WASD/방향키 걷기, Shift 달리기, E 들어가기·보기, 마우스 끌기 회전, 휠 줌. 휴대폰은 왼쪽 아래 조이스틱, 달리기 버튼, 화면 끌기·핀치.
 - 디버그: `?debug=1` 화면에 fps와 품질 단계, `?q=0~4` 품질 고정(0 가장 가벼움). `window.__noonkkotWorld`로 순간이동·상태 확인(E2E용).
 - 코드: `src/lib/world/`(배치·충돌·건물·소품·캐릭터·실내·입자·품질·엔진), 화면은 `src/components/world/`.
+
+## 서울 첫 크리스마스(`/seoul`, M4)
+
+- 나라별 국기 오너먼트 트리와 나라 순위(`/tree/new?seoul=1`), 답례 트리 순환, 12개 언어 카드 템플릿(`/card/new?seoul=1`), 9:16 스토리 포스터, 서울 스팟 스탬프 퀘스트와 배지(`/seoul/quest`, `/badge/…`), 타입 테스트(`/seoul/type`), 새해 소원 등불(`/seoul/lantern`, 마을 축제는 12/31 18시 KST 자동 또는 `/world?newyear=1`).
+- KOIN 링크는 `src/config/koin.ts`에서 채웁니다. 홍보 자료는 `CONTENT_KIT.md`.
