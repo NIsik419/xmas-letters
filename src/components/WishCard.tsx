@@ -1,3 +1,4 @@
+import { dict } from "@/i18n/dict";
 import type { Wish } from "@/lib/wish";
 
 const STYLES = [
@@ -37,7 +38,7 @@ export default function WishCard({ wish }: { wish: Wish }) {
       <figcaption className="mt-2 text-xs tracking-widest text-cream/60">MY CHRISTMAS WISH</figcaption>
       <blockquote className="mt-4 whitespace-pre-wrap font-serif text-xl font-bold leading-relaxed text-cream">“{wish.wish}”</blockquote>
       <div className="mt-5 text-sm" style={{ color: s.accent }}>
-        {wish.name}의 소원
+        {dict[wish.lang].wish.of(wish.name)}
       </div>
     </figure>
   );

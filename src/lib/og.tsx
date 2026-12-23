@@ -116,7 +116,7 @@ export function renderOg(variant: OgVariant) {
           }}
         />
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", paddingLeft: 80, width: 640 }}>
-          <div style={{ fontSize: 30, color: "#ffcf70", letterSpacing: 4 }}>NOONKKOT POST</div>
+          <div style={{ fontSize: 30, color: "#ffcf70", letterSpacing: 4 }}>SNOWFLAKE POST</div>
           <div style={{ fontSize: 92, fontWeight: 700, lineHeight: 1.05, marginTop: 18 }}>Merry</div>
           <div style={{ fontSize: 92, fontWeight: 700, lineHeight: 1.05 }}>Christmas</div>
           <div style={{ fontSize: 34, marginTop: 28, color: "rgba(255,246,229,0.8)" }}>{CAPTION[variant]}</div>

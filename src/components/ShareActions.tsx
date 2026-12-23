@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/i18n/client";
 import { canWebShare, copyText } from "@/lib/clipboard";
 
 type Props = {
@@ -18,7 +19,8 @@ function absolute(path: string) {
   return `${window.location.origin}${path}`;
 }
 
-export default function ShareActions({ path, text, title, showOpen = true, primaryLabel = "공유하기" }: Props) {
+export default function ShareActions({ path, text, title, showOpen = true, primaryLabel }: Props) {
+  const { t } = useI18n();
   const [url, setUrl] = useState("");
   const [shareable, setShareable] = useState(false);
   const [status, setStatus] = useState<"" | "copied" | "copied-text" | "failed">("");
@@ -60,7 +62,7 @@ export default function ShareActions({ path, text, title, showOpen = true, prima
   return (
     <div className="grid gap-3">
       <label className="sr-only" htmlFor="share-url">
-        공유 링크
+        {t.share.url}
       </label>
       <input
         id="share-url"
@@ -73,30 +75,30 @@ export default function ShareActions({ path, text, title, showOpen = true, prima
       <div className="grid grid-cols-2 gap-3">
         {shareable ? (
           <button type="button" onClick={onShare} className="btn-primary">
-            {primaryLabel}
+            {primaryLabel ?? t.share.share}
           </button>
         ) : (
           <button type="button" onClick={() => onCopy(true)} className="btn-primary">
-            문구와 함께 복사
+            {t.share.copyWithText}
           </button>
         )}
         <button type="button" onClick={() => onCopy(false)} className="btn-secondary">
-          링크만 복사
+          {t.share.copyLink}
         </button>
       </div>
       {showOpen && url && (
         <a href={url} target="_blank" rel="noopener" className="btn-secondary">
-          새 창에서 열어 보기
+          {t.share.openNew}
         </a>
       )}
       <div className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-cream/80">
-        <div className="mb-1 text-xs font-medium text-glow-soft">함께 보낼 문구</div>
+        <div className="mb-1 text-xs font-medium text-glow-soft">{t.share.textLabel}</div>
         {text}
       </div>
       <p aria-live="polite" className="min-h-5 text-center text-sm text-glow-soft">
-        {status === "copied" && "링크를 복사했어요. 카톡이나 인스타 DM에 붙여 넣어 보내세요."}
-        {status === "copied-text" && "문구와 링크를 복사했어요. 붙여 넣기만 하면 돼요."}
-        {status === "failed" && "자동 복사가 막혀 있어요. 위 주소 칸을 길게 눌러 복사해 주세요."}
+        {status === "copied" && t.share.copied}
+        {status === "copied-text" && t.share.copiedText}
+        {status === "failed" && t.share.failed}
       </p>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/i18n/client";
 
 /**
  * 저작권 음원 없이 WebAudio로 합성한 종소리. 사용자가 버튼을 눌러야만 켜집니다.
@@ -32,6 +33,7 @@ function bell(ctx: AudioContext, out: AudioNode, freq: number, when: number) {
 }
 
 export default function BellMusic() {
+  const { t } = useI18n();
   const [on, setOn] = useState(false);
   const [supported, setSupported] = useState(true);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -79,7 +81,7 @@ export default function BellMusic() {
     setOn(false);
   }
 
-  if (!supported) return <span className="text-xs text-cream/50">이 브라우저에서는 소리를 낼 수 없어요</span>;
+  if (!supported) return <span className="text-xs text-cream/50">{t.village.noAudio}</span>;
 
   return (
     <button
@@ -94,7 +96,7 @@ export default function BellMusic() {
         <path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" fill="currentColor" />
         <circle cx="12" cy="19.5" r="2" fill="currentColor" />
       </svg>
-      {on ? "종소리 끄기" : "종소리 켜기"}
+      {on ? t.village.bellOff : t.village.bellOn}
     </button>
   );
 }

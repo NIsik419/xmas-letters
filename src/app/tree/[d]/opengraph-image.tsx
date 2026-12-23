@@ -1,6 +1,6 @@
 import { OG_CONTENT_TYPE, OG_SIZE, renderOg } from "@/lib/og";
 
-export const alt = "오너먼트가 달린 크리스마스 트리";
+export const alt = "A Christmas tree with ornaments";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 

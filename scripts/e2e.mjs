@@ -9,7 +9,7 @@ const base = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, ""
 const executablePath = process.env.CHROME_PATH || undefined;
 // 3D 장면 확인용: GPU가 없는 CI에서도 WebGL이 돌도록 소프트웨어 렌더러를 허용
 const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const vp = { viewport: { width: 390, height: 844 } };
+const vp = { viewport: { width: 390, height: 844 }, locale: "ko-KR" };
 const errors = [];
 let failed = 0;
 
@@ -135,6 +135,32 @@ await step("3D 첫 화면(?3d=1): 탭으로 트리 패널, 닫으면 복귀, 마
   const w = buf.readUInt32BE(16);
   const h = buf.readUInt32BE(20);
   if (w !== 1080 || h !== 1920) throw new Error(`캡처 크기 ${w}x${h}`);
+});
+
+await step("영어: 카드 작성 → 링크에 언어가 담기고 받는 쪽 미리보기가 영어", async () => {
+  const p = await page({ locale: "en-US" });
+  await p.goto(base + "/card/new");
+  await p.waitForSelector("text=Write a Christmas card");
+  await p.fill("#to", "Emma");
+  await p.fill("#from", "Noah");
+  await p.fill("#message", "Merry Christmas!");
+  await p.click("text=Create link");
+  const url = await shareUrl(p, "/card/1");
+  // 한국어 기기로 열어도 미리보기(OG)는 만든 사람의 언어(영어)
+  const ko = await page();
+  await ko.goto(url);
+  const og = await ko.getAttribute('meta[property="og:title"]', "content");
+  if (og !== "Emma, a Christmas card has arrived for you") throw new Error(`og:title ${og}`);
+  await ko.waitForSelector("text=봉투를 눌러 열어 보세요");
+});
+
+await step("언어 버튼: 한국어 → English 전환이 유지됨", async () => {
+  const p = await page();
+  await p.goto(base + "/tree/new");
+  await p.click("button:has-text('English')");
+  await p.waitForSelector("text=Decorate my tree");
+  await p.goto(base + "/card/new");
+  await p.waitForSelector("text=Write a Christmas card");
 });
 
 await step("3D 끄기(?3d=0): 기존 메뉴형 첫 화면", async () => {

@@ -3,7 +3,7 @@ import { CARD_LIMITS, decodeCard, encodeCard, type Card } from "@/lib/card";
 import { encodeState, MAX_ENCODED_LENGTH } from "@/lib/codec";
 import { cardShareText } from "@/lib/shareText";
 
-const card: Card = { design: "cozy", to: "지민", from: "서준", message: "올해도 고마웠어!\n내년에도 잘 부탁해." };
+const card: Card = { design: "cozy", to: "지민", from: "서준", message: "올해도 고마웠어!\n내년에도 잘 부탁해.", lang: "ko" };
 
 describe("card", () => {
   it("round-trips", () => {
@@ -26,6 +26,7 @@ describe("card", () => {
       to: "가".repeat(CARD_LIMITS.to),
       from: "나".repeat(CARD_LIMITS.from),
       message: Array.from({ length: CARD_LIMITS.message }, (_, i) => String.fromCharCode(0xac00 + ((i * 37) % 11000))).join(""),
+      lang: "en",
     };
     expect(encodeCard(big).length).toBeLessThan(MAX_ENCODED_LENGTH);
   });

@@ -22,7 +22,7 @@ describe("sealed letter", () => {
   });
 
   it("round-trips", () => {
-    const l = { to: "엄마", from: "딸", message: "사랑해요", year: 2026 };
+    const l = { to: "엄마", from: "딸", message: "사랑해요", year: 2026, lang: "ko" as const };
     expect(decodeLetter(encodeLetter(l))).toEqual({ ok: true, value: l });
   });
 });

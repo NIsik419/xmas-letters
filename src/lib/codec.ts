@@ -86,26 +86,3 @@ export function shortId(len = 8): string {
   for (const n of arr) out += chars[n % chars.length];
   return out;
 }
-
-export const DECODE_ERROR_MESSAGES: Record<DecodeError, { title: string; body: string }> = {
-  empty: {
-    title: "링크에 내용이 없어요",
-    body: "주소가 중간에 잘렸을 수 있어요. 받은 링크를 처음부터 끝까지 다시 복사해 열어 주세요.",
-  },
-  too_long: {
-    title: "링크가 너무 길어요",
-    body: "이 링크는 담을 수 있는 길이를 넘었어요. 보낸 분께 내용을 조금 줄여 다시 만들어 달라고 해 주세요.",
-  },
-  bad_version: {
-    title: "알아볼 수 없는 링크예요",
-    body: "다른 서비스의 주소이거나 일부가 바뀐 것 같아요. 받은 링크를 그대로 다시 열어 주세요.",
-  },
-  corrupt: {
-    title: "링크가 손상됐어요",
-    body: "복사하는 중에 글자가 빠지거나 바뀐 것 같아요. 받은 링크를 다시 복사해 열어 주세요.",
-  },
-  invalid: {
-    title: "내용을 읽을 수 없어요",
-    body: "링크 안의 내용 형식이 맞지 않아요. 새로 만들어 보시겠어요?",
-  },
-};

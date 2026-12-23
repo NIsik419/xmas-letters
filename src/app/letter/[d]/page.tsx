@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import ErrorScreen from "@/components/ErrorScreen";
 import Header from "@/components/Header";
-import { DECODE_ERROR_MESSAGES } from "@/lib/codec";
+import { dict } from "@/i18n/dict";
+import { getDict } from "@/i18n/server";
 import { decodeLetter, previewOverride } from "@/lib/letter";
 import { letterShareText } from "@/lib/shareText";
 import { ogBase } from "@/lib/site";
@@ -15,26 +16,24 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { d } = await params;
   const r = decodeLetter(d);
-  if (!r.ok) return { title: "열 수 없는 편지", robots: { index: false } };
+  if (!r.ok) return { title: (await getDict()).t.errors.unreadableLetter, robots: { index: false } };
   // 미리보기에 편지 본문은 넣지 않습니다(봉인 연출 유지).
-  const title = `${r.value.to}님에게 봉인 편지가 도착했어요`;
-  const description = letterShareText(r.value);
+  const L = r.value.lang;
+  const title = dict[L].letter.ogTitle(r.value.to);
+  const description = letterShareText(r.value, L);
   return {
     title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { ...ogBase(), title, description },
+    openGraph: { ...ogBase(L), title, description },
     twitter: { card: "summary_large_image", title, description },
   };
 }
 
 export default async function LetterPage({ params, searchParams }: Props) {
-  const [{ d }, sp] = await Promise.all([params, searchParams]);
+  const [{ d }, sp, { t }] = await Promise.all([params, searchParams, getDict()]);
   const r = decodeLetter(d);
-  if (!r.ok) {
-    const m = DECODE_ERROR_MESSAGES[r.error];
-    return <ErrorScreen title={m.title} body={m.body} retryHref="/letter/new" retryLabel="편지 새로 쓰기" />;
-  }
+  if (!r.ok) return <ErrorScreen error={r.error} retryHref="/letter/new" retryLabel={t.letter.newLetter} />;
   return (
     <>
       <Header />

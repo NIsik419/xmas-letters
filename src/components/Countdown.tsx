@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/client";
 import { remaining } from "@/lib/letter";
 
 type Props = { target: number; compact?: boolean; onDone?: () => void };
 
 export default function Countdown({ target, compact = false, onDone }: Props) {
+  const { t, lang } = useI18n();
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -26,17 +28,17 @@ export default function Countdown({ target, compact = false, onDone }: Props) {
   if (compact) {
     return (
       <span>
-        {r.days > 0 ? `${r.days}일 ` : ""}
+        {r.days > 0 ? `${r.days}${lang === "ko" ? "일" : "d"} ` : ""}
         {String(r.hours).padStart(2, "0")}:{String(r.minutes).padStart(2, "0")}:
         {String(r.seconds).padStart(2, "0")}
       </span>
     );
   }
   const units = [
-    { v: r.days, l: "일" },
-    { v: r.hours, l: "시간" },
-    { v: r.minutes, l: "분" },
-    { v: r.seconds, l: "초" },
+    { v: r.days, l: t.units.days },
+    { v: r.hours, l: t.units.hours },
+    { v: r.minutes, l: t.units.minutes },
+    { v: r.seconds, l: t.units.seconds },
   ];
   return (
     <div className="flex justify-center gap-2" role="timer" aria-live="off">

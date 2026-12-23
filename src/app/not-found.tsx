@@ -1,5 +1,7 @@
 import ErrorScreen from "@/components/ErrorScreen";
+import { getDict } from "@/i18n/server";
 
-export default function NotFound() {
-  return <ErrorScreen title="길을 잃었어요" body="찾는 페이지가 없어요. 주소를 다시 확인하거나 처음 화면에서 시작해 주세요." retryHref="/card/new" retryLabel="카드 만들기" />;
+export default async function NotFound() {
+  const { t } = await getDict();
+  return <ErrorScreen title={t.errors.notFoundTitle} body={t.errors.notFoundBody} retryHref="/card/new" retryLabel={t.landing.makeCard} />;
 }

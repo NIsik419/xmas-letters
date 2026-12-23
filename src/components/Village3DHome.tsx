@@ -12,6 +12,7 @@ import { listMyTrees } from "@/lib/myTrees";
 import { initialQuality } from "@/lib/village3d/policy";
 import { createVillage, type TargetId, type VillageController } from "@/lib/village3d/scene";
 import { treePath, type Tree } from "@/lib/tree";
+import { useI18n } from "@/i18n/client";
 
 type Props = { forced: boolean; onFallback: () => void };
 
@@ -23,6 +24,7 @@ declare global {
 }
 
 export default function Village3DHome({ forced, onFallback }: Props) {
+  const { t, lang } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctrlRef = useRef<VillageController | null>(null);
   const [target, setTarget] = useState<TargetId | null>(null);
@@ -44,6 +46,7 @@ export default function Village3DHome({ forced, onFallback }: Props) {
     try {
       ctrl = createVillage(canvas, {
         shops: SHOPS,
+        lang,
         reducedMotion,
         initialLevel: initialQuality(window.devicePixelRatio || 1, navigator.hardwareConcurrency),
         allowFallback: !forced,
@@ -76,7 +79,7 @@ export default function Village3DHome({ forced, onFallback }: Props) {
       ctrlRef.current = null;
       if (window.__noonkkotVillage === ctrl) delete window.__noonkkotVillage;
     };
-  }, [forced]);
+  }, [forced, lang]);
 
   useEffect(() => {
     if (!toast) return;
@@ -113,8 +116,8 @@ export default function Village3DHome({ forced, onFallback }: Props) {
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
       if (nav.canShare?.({ files: [file] }) && typeof nav.share === "function") {
         try {
-          await nav.share({ files: [file], title: "눈꽃우체국 크리스마스 마을" });
-          setToast("공유 창을 열었어요");
+          await nav.share({ files: [file], title: t.v3d.shareTitle });
+          setToast(t.v3d.shared);
           return;
         } catch (e) {
           if ((e as DOMException)?.name === "AbortError") return;
@@ -129,9 +132,9 @@ export default function Village3DHome({ forced, onFallback }: Props) {
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setToast("마을 사진을 저장했어요. 인스타 스토리에 올려 보세요");
+      setToast(t.v3d.saved);
     } catch {
-      setToast("사진을 만들지 못했어요. 화면을 캡처해 주세요");
+      setToast(t.v3d.failed);
     } finally {
       setBusy(false);
     }
@@ -144,7 +147,7 @@ export default function Village3DHome({ forced, onFallback }: Props) {
       <canvas
         ref={canvasRef}
         className="absolute inset-0 block h-full w-full touch-none select-none"
-        aria-label="눈 내리는 3D 크리스마스 마을. 가게, 트리, 우체국을 누르면 열려요."
+        aria-label={t.v3d.canvasLabel}
         role="img"
       />
       <HomeShell loading={!ready} hideTitle={target !== null}>
@@ -153,31 +156,31 @@ export default function Village3DHome({ forced, onFallback }: Props) {
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
             <circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
           </svg>
-          {busy ? "찍는 중…" : "마을 사진 찍기"}
+          {busy ? t.v3d.shooting : t.v3d.photo}
         </button>
         <BellMusic />
       </HomeShell>
 
       {/* 장면을 못 만지는 사람을 위한 바로가기(스크린리더·키보드) */}
       <div className="sr-only">
-        <button type="button" onClick={() => open("post")}>우체국 열기</button>
-        <button type="button" onClick={() => open("tree")}>광장 트리 열기</button>
+        <button type="button" onClick={() => open("post")}>{t.v3d.openPost}</button>
+        <button type="button" onClick={() => open("tree")}>{t.v3d.openTree}</button>
         {SHOPS.map((s) => (
           <button key={s.id} type="button" onClick={() => open(`shop:${s.id}`)}>
-            {s.name} 열기
+            {t.v3d.openShop(s.name[lang])}
           </button>
         ))}
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-[calc(13dvh+100px)] z-10 flex justify-center">
-        {hint && ready && <span className="fade-up rounded-full bg-night-950/70 px-3 py-1.5 text-xs text-cream/85">건물이나 트리를 눌러 보세요 · 끌어서 둘러보기</span>}
+        {hint && ready && <span className="fade-up rounded-full bg-night-950/70 px-3 py-1.5 text-xs text-cream/85">{t.v3d.hint}</span>}
       </div>
 
       <Link
         href="/?3d=0"
         className="absolute right-3 top-[max(calc(env(safe-area-inset-top)+10px),12px)] z-10 rounded-full bg-night-950/60 px-3 py-1.5 text-xs text-cream/75"
       >
-        메뉴로 보기
+        {t.v3d.menu}
       </Link>
 
       <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-[calc(15dvh+130px)] z-30 flex justify-center px-6">
@@ -186,24 +189,24 @@ export default function Village3DHome({ forced, onFallback }: Props) {
 
       <ShopSheet shop={shop} onClose={close} />
 
-      <Sheet open={target === "tree"} title="광장의 크리스마스 트리" onClose={close}>
+      <Sheet open={target === "tree"} title={t.v3d.treeTitle} onClose={close}>
         <div className="grid gap-4">
           <p className="text-sm leading-relaxed text-cream/75">
-            이름만 적으면 내 트리가 생겨요. 링크를 보내면 친구들이 오너먼트와 한마디를 달아 줘요.
+            {t.v3d.treeBody}
           </p>
           <Link href="/tree/new" className="btn-red h-13">
-            내 트리 꾸미기
+            {t.landing.makeTree}
           </Link>
           {myTrees.length > 0 && (
             <div>
-              <div className="field-label">이 기기에 있는 내 트리</div>
+              <div className="field-label">{t.tree.mineOnDevice}</div>
               <ul className="grid gap-2">
-                {myTrees.map((t) => (
-                  <li key={t.id}>
-                    <a href={treePath(t)} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 hover:bg-white/10">
+                {myTrees.map((tr) => (
+                  <li key={tr.id}>
+                    <a href={treePath(tr)} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 hover:bg-white/10">
                       <Ornament type="star" size={24} />
-                      <span className="flex-1 font-semibold">{t.name}님의 트리</span>
-                      <span className="text-xs text-cream/60">오너먼트 {t.ornaments.length}개</span>
+                      <span className="flex-1 font-semibold">{t.tree.treeOf(tr.name)}</span>
+                      <span className="text-xs text-cream/60">{t.tree.ornamentCount(tr.ornaments.length)}</span>
                     </a>
                   </li>
                 ))}
@@ -213,17 +216,17 @@ export default function Village3DHome({ forced, onFallback }: Props) {
         </div>
       </Sheet>
 
-      <Sheet open={target === "post"} title="눈꽃우체국" onClose={close}>
+      <Sheet open={target === "post"} title={t.v3d.postTitle} onClose={close}>
         <div className="grid gap-3">
-          <p className="text-sm text-cream/75">무엇을 보낼까요?</p>
+          <p className="text-sm text-cream/75">{t.v3d.postAsk}</p>
           <Link href="/card/new" className="btn-primary h-13">
-            크리스마스 카드 쓰기
+            {t.v3d.writeCard}
           </Link>
           <div className="grid grid-cols-2 gap-3">
-            <Link href="/letter/new" className="btn-secondary">봉인 편지</Link>
-            <Link href="/wish" className="btn-secondary">소원 카드</Link>
-            <Link href="/santa" className="btn-secondary">산타에게 편지</Link>
-            <Link href="/village" className="btn-secondary">마을 지도</Link>
+            <Link href="/letter/new" className="btn-secondary">{t.v3d.sealed}</Link>
+            <Link href="/wish" className="btn-secondary">{t.v3d.wishCard}</Link>
+            <Link href="/santa" className="btn-secondary">{t.v3d.santa}</Link>
+            <Link href="/village" className="btn-secondary">{t.v3d.map}</Link>
           </div>
         </div>
       </Sheet>

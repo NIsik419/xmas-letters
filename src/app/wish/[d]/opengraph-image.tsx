@@ -1,6 +1,6 @@
 import { OG_CONTENT_TYPE, OG_SIZE, renderOg } from "@/lib/og";
 
-export const alt = "별빛 아래 소원 카드";
+export const alt = "A wish card under the stars";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 

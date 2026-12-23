@@ -2,22 +2,28 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Snow from "@/components/Snow";
 import Sky from "@/components/Sky";
-import { SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
+import { LangProvider } from "@/i18n/client";
+import { getDict } from "@/i18n/server";
+import { siteUrl } from "@/lib/site";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: { default: `${SITE_NAME} · ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
-  description: "가입 없이 링크 하나로 크리스마스 카드를 보내고, 친구들과 트리를 함께 꾸며 보세요.",
-  applicationName: SITE_NAME,
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    locale: "ko_KR",
-    title: `${SITE_NAME} · ${SITE_TAGLINE}`,
-    description: "가입 없이 링크 하나로 크리스마스 카드를 보내고, 친구들과 트리를 함께 꾸며 보세요.",
-  },
-  twitter: { card: "summary_large_image" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t } = await getDict();
+  const title = `${t.site.name} · ${t.site.tagline}`;
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: { default: title, template: `%s · ${t.site.name}` },
+    description: t.site.description,
+    applicationName: t.site.name,
+    openGraph: {
+      type: "website",
+      siteName: t.site.name,
+      locale: lang === "en" ? "en_US" : "ko_KR",
+      title,
+      description: t.site.description,
+    },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -26,21 +32,24 @@ export const viewport: Viewport = {
   themeColor: "#0b1229",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { lang, t } = await getDict();
   return (
-    <html lang="ko">
+    <html lang={lang}>
       <body className="antialiased">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-glow focus:px-3 focus:py-2 focus:text-night-950"
         >
-          본문으로 건너뛰기
+          {t.site.skip}
         </a>
         <Sky />
         <Snow />
-        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pb-[env(safe-area-inset-bottom)]">
-          {children}
-        </div>
+        <LangProvider lang={lang}>
+          <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pb-[env(safe-area-inset-bottom)]">
+            {children}
+          </div>
+        </LangProvider>
       </body>
     </html>
   );

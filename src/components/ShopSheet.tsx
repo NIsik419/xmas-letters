@@ -2,14 +2,16 @@
 
 import Sheet from "./Sheet";
 import type { Shop } from "@/config/shops";
+import { useI18n } from "@/i18n/client";
 
 /** 가게 패널(2.5D 마을과 3D 첫 화면에서 함께 씀) */
 export default function ShopSheet({ shop, onClose }: { shop: Shop | null; onClose: () => void }) {
+  const { t, lang } = useI18n();
   return (
-    <Sheet open={!!shop} title={shop?.name ?? ""} onClose={onClose}>
+    <Sheet open={!!shop} title={shop?.name[lang] ?? ""} onClose={onClose}>
       {shop && (
         <div className="grid gap-3">
-          <p className="text-sm text-cream/70">{shop.tagline}</p>
+          <p className="text-sm text-cream/70">{shop.tagline[lang]}</p>
           {shop.products.map((p, i) => (
             <div key={i} className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl" style={{ background: shop.roof }} aria-hidden>
@@ -20,19 +22,19 @@ export default function ShopSheet({ shop, onClose }: { shop: Shop | null; onClos
                 </svg>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{p.title}</div>
-                <div className="text-xs text-cream/60">{p.desc}</div>
+                <div className="truncate text-sm font-semibold">{p.title[lang]}</div>
+                <div className="text-xs text-cream/60">{p.desc[lang]}</div>
               </div>
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer sponsored" className="btn-secondary min-h-9 px-3 text-xs">
-                  보러 가기
+                  {t.village.view}
                 </a>
               ) : (
-                <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-cream/60">준비 중</span>
+                <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-cream/60">{t.village.soon}</span>
               )}
             </div>
           ))}
-          <p className="text-xs text-cream/45">상품과 링크는 아직 준비 중이에요.</p>
+          <p className="text-xs text-cream/45">{t.village.placeholderNote}</p>
         </div>
       )}
     </Sheet>

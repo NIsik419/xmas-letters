@@ -7,10 +7,11 @@ import ShareActions from "@/components/ShareActions";
 import { CARD_DESIGNS, CARD_LIMITS, cardPath, type Card, type CardDesign } from "@/lib/card";
 import { cleanText, textLength } from "@/lib/codec";
 import { cardShareText } from "@/lib/shareText";
+import { useI18n } from "@/i18n/client";
 
-const SAMPLE = "올 한 해 정말 고마웠어요.\n따뜻하고 행복한 크리스마스 보내요!";
 
 export default function CardComposer({ initialTo = "", initialFrom = "" }: { initialTo?: string; initialFrom?: string }) {
+  const { t, lang } = useI18n();
   const [design, setDesign] = useState<CardDesign>("snowy");
   const [to, setTo] = useState(initialTo);
   const [from, setFrom] = useState(initialFrom);
@@ -19,12 +20,12 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
   const [touched, setTouched] = useState(false);
 
   const errors = {
-    to: !to.trim() ? "받는 사람을 적어 주세요" : textLength(to) > CARD_LIMITS.to ? `${CARD_LIMITS.to}자까지 쓸 수 있어요` : "",
-    from: !from.trim() ? "보내는 사람을 적어 주세요" : textLength(from) > CARD_LIMITS.from ? `${CARD_LIMITS.from}자까지 쓸 수 있어요` : "",
+    to: !to.trim() ? t.card.needTo : textLength(to) > CARD_LIMITS.to ? t.common.tooLong(CARD_LIMITS.to) : "",
+    from: !from.trim() ? t.card.needFrom : textLength(from) > CARD_LIMITS.from ? t.common.tooLong(CARD_LIMITS.from) : "",
     message: !message.trim()
-      ? "메시지를 적어 주세요"
+      ? t.card.needMessage
       : textLength(message) > CARD_LIMITS.message
-        ? `${CARD_LIMITS.message}자까지 쓸 수 있어요`
+        ? t.common.tooLong(CARD_LIMITS.message)
         : "",
   };
   const valid = !errors.to && !errors.from && !errors.message;
@@ -38,6 +39,7 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
       to: cleanText(to, CARD_LIMITS.to),
       from: cleanText(from, CARD_LIMITS.from),
       message: cleanText(message, CARD_LIMITS.message, true),
+      lang,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -46,15 +48,15 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
     return (
       <div className="fade-up grid gap-5">
         <div className="panel text-center">
-          <p className="text-sm text-glow-soft">카드가 완성됐어요</p>
-          <h1 className="mt-1 text-xl font-bold">{result.to}님에게 보낼 링크</h1>
+          <p className="text-sm text-glow-soft">{t.card.done}</p>
+          <h2 className="mt-1 text-xl font-bold">{t.card.linkFor(result.to)}</h2>
           <div className="mx-auto mt-4 w-48 overflow-hidden rounded-xl shadow-2xl">
             <CardArt design={result.design} className="aspect-[10/7]" />
           </div>
         </div>
-        <ShareActions path={cardPath(result)} text={cardShareText(result)} title="크리스마스 카드가 도착했어요" />
+        <ShareActions path={cardPath(result)} text={cardShareText(result, lang)} title={t.card.shareTitle} />
         <button type="button" onClick={() => setResult(null)} className="btn-secondary">
-          내용 고치기
+          {t.common.editAgain}
         </button>
       </div>
     );
@@ -65,7 +67,7 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-6">
       <fieldset>
-        <legend className="field-label">카드 디자인</legend>
+        <legend className="field-label">{t.card.design}</legend>
         <div className="grid grid-cols-3 gap-2" role="radiogroup">
           {CARD_DESIGNS.map((d) => (
             <label
@@ -83,7 +85,7 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
                 className="sr-only"
               />
               <CardArt design={d.id} className="aspect-[10/7] rounded-xl" />
-              <span className="mt-1.5 block text-center text-xs font-medium">{d.name}</span>
+              <span className="mt-1.5 block text-center text-xs font-medium">{t.card.designs[d.id]}</span>
             </label>
           ))}
         </div>
@@ -92,14 +94,14 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="to" className="field-label">
-            받는 사람
+            {t.card.to}
           </label>
           <input
             id="to"
             className="field"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            placeholder="예: 지민"
+            placeholder={t.card.toPh}
             autoComplete="off"
             maxLength={CARD_LIMITS.to + 5}
             aria-invalid={!!show("to")}
@@ -109,14 +111,14 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
         </div>
         <div>
           <label htmlFor="from" className="field-label">
-            보내는 사람
+            {t.card.from}
           </label>
           <input
             id="from"
             className="field"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            placeholder="예: 서준"
+            placeholder={t.card.fromPh}
             autoComplete="off"
             maxLength={CARD_LIMITS.from + 5}
             aria-invalid={!!show("from")}
@@ -129,7 +131,7 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
       <div>
         <div className="flex items-end justify-between">
           <label htmlFor="message" className="field-label">
-            메시지
+            {t.card.message}
           </label>
           <CharCount value={message} max={CARD_LIMITS.message} />
         </div>
@@ -138,18 +140,18 @@ export default function CardComposer({ initialTo = "", initialFrom = "" }: { ini
           className="field min-h-40 resize-y font-serif leading-relaxed"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder={SAMPLE}
+          placeholder={t.card.sample}
           aria-invalid={!!show("message")}
           aria-describedby="message-err message-hint"
         />
         <p id="message-err" className="mt-1 min-h-4 text-xs text-berry">{show("message")}</p>
         <p id="message-hint" className="text-xs text-cream/50">
-          내용은 링크 안에만 담겨요. 링크를 가진 사람은 누구나 볼 수 있으니 민감한 정보는 적지 마세요.
+          {t.common.privacyNote}
         </p>
       </div>
 
       <button type="submit" className="btn-primary h-14 text-lg">
-        링크 만들기
+        {t.card.create}
       </button>
     </form>
   );

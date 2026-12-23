@@ -1,18 +1,9 @@
 import { cleanText, decodeState, encodeState, type DecodeResult } from "./codec";
+import type { Lang } from "@/i18n/config";
 
 export const ORNAMENTS = [
-  { id: "star", name: "금빛 별" },
-  { id: "red", name: "빨간 방울" },
-  { id: "gold", name: "금색 방울" },
-  { id: "blue", name: "파란 방울" },
-  { id: "cane", name: "지팡이 사탕" },
-  { id: "bell", name: "작은 종" },
-  { id: "gift", name: "선물 상자" },
-  { id: "snowman", name: "눈사람" },
-  { id: "cookie", name: "생강 쿠키" },
-  { id: "sock", name: "양말" },
-  { id: "flake", name: "눈송이" },
-  { id: "heart", name: "하트" },
+  { id: "star" }, { id: "red" }, { id: "gold" }, { id: "blue" }, { id: "cane" }, { id: "bell" },
+  { id: "gift" }, { id: "snowman" }, { id: "cookie" }, { id: "sock" }, { id: "flake" }, { id: "heart" },
 ] as const;
 
 export type OrnamentType = (typeof ORNAMENTS)[number]["id"];
@@ -41,10 +32,12 @@ export type Tree = {
   id: string;
   name: string;
   ornaments: Ornament[];
+  /** 만든 사람의 화면 언어(공유 미리보기 문구용). 옛 링크는 ko */
+  lang: Lang;
 };
 
 type OrnamentWire = [number, OrnamentType, string, string] | [number, OrnamentType];
-type TreeWire = { i: string; n: string; o: OrnamentWire[] };
+type TreeWire = { i: string; n: string; o: OrnamentWire[]; l?: "en" };
 
 export function isOrnamentType(x: unknown): x is OrnamentType {
   return ORNAMENTS.some((o) => o.id === x);
@@ -74,7 +67,7 @@ export function validateTree(input: unknown): Tree | null {
       message: cleanText(message, TREE_LIMITS.message),
     });
   }
-  return { id, name, ornaments };
+  return { id, name, ornaments, lang: w.l === "en" ? "en" : "ko" };
 }
 
 export function encodeTree(tree: Tree): string {
@@ -85,6 +78,7 @@ export function encodeTree(tree: Tree): string {
       o.by || o.message ? [o.slot, o.type, o.by, o.message] : [o.slot, o.type],
     ),
   };
+  if (tree.lang === "en") wire.l = "en";
   return encodeState(wire);
 }
 
@@ -141,6 +135,4 @@ export function mergeTrees(base: Tree, incoming: Tree): { tree: Tree; added: num
   return { tree, added };
 }
 
-export function ornamentName(type: OrnamentType): string {
-  return ORNAMENTS.find((o) => o.id === type)?.name ?? type;
-}
+

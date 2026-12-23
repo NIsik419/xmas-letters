@@ -1,7 +1,7 @@
 /** 랜딩 일러스트: 눈 덮인 작은 우체국과 트리. 직접 그린 SVG. */
-export default function HeroArt() {
+export default function HeroArt({ label }: { label: string }) {
   return (
-    <svg viewBox="0 0 320 200" className="h-auto w-full" role="img" aria-label="눈 덮인 작은 우체국과 트리 그림">
+    <svg viewBox="0 0 320 200" className="h-auto w-full" role="img" aria-label={label}>
       <defs>
         <radialGradient id="win" cx="50%" cy="50%" r="60%">
           <stop offset="0%" stopColor="#fff2c4" />

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useI18n } from "@/i18n/client";
 
 type Props = { open: boolean; title: string; onClose: () => void; children: React.ReactNode };
 
 /** 모바일 하단 시트. Esc로 닫기, 열릴 때 첫 입력으로 포커스. */
 export default function Sheet({ open, title, onClose, children }: Props) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function Sheet({ open, title, onClose, children }: Props) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" aria-label="닫기" data-close className="absolute inset-0 bg-black/55" onClick={onClose} />
+      <button type="button" aria-label={t.common.close} data-close className="absolute inset-0 bg-black/55" onClick={onClose} />
       <div
         ref={ref}
         role="dialog"
@@ -42,7 +44,7 @@ export default function Sheet({ open, title, onClose, children }: Props) {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
           <button type="button" data-close onClick={onClose} className="rounded-full px-3 py-1 text-sm text-cream/70 hover:bg-white/10">
-            닫기
+            {t.common.close}
           </button>
         </div>
         {children}

@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import CardArt, { DESIGN_STYLES } from "@/components/CardArt";
 import type { Card } from "@/lib/card";
+import { useI18n } from "@/i18n/client";
 
 type Stage = 0 | 1 | 2 | 3 | 4;
 // 0 봉인됨 → 1 뚜껑 열림 → 2 카드가 올라옴 → 3 카드 크게(표지 닫힘) → 4 표지 넘김
 
 export default function CardOpen({ card }: { card: Card }) {
+  const { t } = useI18n();
   const [stage, setStage] = useState<Stage>(0);
   const timers = useRef<number[]>([]);
   const style = DESIGN_STYLES[card.design];
@@ -36,6 +38,7 @@ export default function CardOpen({ card }: { card: Card }) {
     setStage(0);
   }
 
+  const arrived = t.card.arrived(card.from);
   const replyHref = `/card/new?to=${encodeURIComponent(card.from)}&from=${encodeURIComponent(card.to)}`;
 
   return (
@@ -43,12 +46,14 @@ export default function CardOpen({ card }: { card: Card }) {
       {stage < 3 ? (
         <div className="flex w-full flex-1 flex-col items-center justify-center pb-10">
           <h1 className="mb-8 text-center text-sm font-normal text-cream/70">
-            <span className="font-semibold text-glow-soft">{card.from}</span>님이 보낸 카드가 도착했어요
+            {arrived.pre}
+            <span className="font-semibold text-glow-soft">{arrived.name}</span>
+            {arrived.post}
           </h1>
           <button
             type="button"
             onClick={open}
-            aria-label={`To. ${card.to} 봉투 열기`}
+            aria-label={t.card.openEnvelope(card.to)}
             className="relative aspect-[3/2] w-[min(340px,86vw)] cursor-pointer"
             style={{ perspective: 1200 }}
           >
@@ -107,16 +112,16 @@ export default function CardOpen({ card }: { card: Card }) {
             </span>
           </button>
           <p className="mt-8 animate-pulse text-sm text-glow-soft" aria-hidden={stage !== 0}>
-            {stage === 0 ? "봉투를 눌러 열어 보세요" : "\u00a0"}
+            {stage === 0 ? t.card.tapToOpen : "\u00a0"}
           </p>
         </div>
       ) : (
         <div className="fade-up w-full">
-          <h1 className="sr-only">{card.from}님이 보낸 크리스마스 카드</h1>
+          <h1 className="sr-only">{t.card.heading1(card.from)}</h1>
           <article
             className="relative mx-auto w-full"
             style={{ perspective: 1600 }}
-            aria-label={`${card.from}님이 ${card.to}님에게 보낸 크리스마스 카드`}
+            aria-label={t.card.cardOf(card.from, card.to)}
           >
             {/* 속지 */}
             <div
@@ -156,14 +161,14 @@ export default function CardOpen({ card }: { card: Card }) {
 
           <div className="mt-8 grid gap-3" style={{ opacity: stage >= 4 ? 1 : 0, transition: "opacity .5s ease 1s" }}>
             <Link href={replyHref} className="btn-primary">
-              {card.from}님에게 답장 카드 쓰기
+              {t.card.reply(card.from)}
             </Link>
             <div className="grid grid-cols-2 gap-3">
               <Link href="/tree/new" className="btn-secondary">
-                내 트리 만들기
+                {t.card.myTree}
               </Link>
               <button type="button" onClick={replay} className="btn-secondary">
-                다시 열어 보기
+                {t.card.replay}
               </button>
             </div>
           </div>

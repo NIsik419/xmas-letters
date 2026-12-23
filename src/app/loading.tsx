@@ -1,4 +1,9 @@
+"use client";
+
+import { useI18n } from "@/i18n/client";
+
 export default function Loading() {
+  const { t } = useI18n();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24" role="status" aria-live="polite">
       <svg width="56" height="56" viewBox="0 0 24 24" className="animate-spin [animation-duration:2.4s]" aria-hidden>
@@ -7,7 +12,7 @@ export default function Loading() {
           <path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5" />
         </g>
       </svg>
-      <p className="text-sm text-cream/70">눈길을 헤치고 오는 중…</p>
+      <p className="text-sm text-cream/70">{t.common.loading}</p>
     </div>
   );
 }

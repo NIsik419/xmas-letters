@@ -8,8 +8,17 @@ import { encodeTree } from "../src/lib/tree";
 const base = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 let failed = 0;
 
-async function check(name: string, path: string, expect: (html: string, res: Response) => string | null, ua?: string) {
-  const res = await fetch(base + path, { headers: ua ? { "user-agent": ua } : {} });
+async function check(
+  name: string,
+  path: string,
+  expect: (html: string, res: Response) => string | null,
+  ua?: string,
+  acceptLanguage?: string,
+) {
+  const headers: Record<string, string> = {};
+  if (ua) headers["user-agent"] = ua;
+  if (acceptLanguage) headers["accept-language"] = acceptLanguage;
+  const res = await fetch(base + path, { headers });
   const html = await res.text();
   const problem = expect(html, res);
   if (problem) {
@@ -21,7 +30,8 @@ async function check(name: string, path: string, expect: (html: string, res: Res
 }
 
 const head = (html: string) => html.slice(0, html.indexOf("</head>"));
-const card = encodeCard({ design: "snowy", to: "지민", from: "서준", message: "메리 크리스마스!" });
+const card = encodeCard({ design: "snowy", to: "지민", from: "서준", message: "메리 크리스마스!", lang: "ko" });
+const cardEn = encodeCard({ design: "snowy", to: "Emma", from: "Noah", message: "Merry Christmas!", lang: "en" });
 const tree = encodeTree({
   id: "abcd2345",
   name: "하늘",
@@ -29,6 +39,7 @@ const tree = encodeTree({
     { slot: 0, type: "bell", by: "", message: "" },
     { slot: 4, type: "snowman", by: "민수", message: "메리 크리스마스" },
   ],
+  lang: "ko",
 });
 const KAKAO = "kakaotalk-scrap/1.0; +https://devtalk.kakao.com/";
 
@@ -46,6 +57,19 @@ async function main() {
     },
     KAKAO,
   );
+  await check(
+    "영어 카드 OG (왓츠앱 크롤러)",
+    `/card/${cardEn}`,
+    (h) => {
+      const hd = head(h);
+      if (!hd.includes('property="og:title" content="Emma, a Christmas card has arrived for you"')) return "영어 og:title 없음";
+      if (!hd.includes('property="og:locale" content="en_US"')) return "og:locale en_US 없음";
+      return null;
+    },
+    "WhatsApp/2.23.20.0",
+  );
+  await check("영어 화면(?lang=en)", "/card/new?lang=en", (h) => (h.includes("Write a Christmas card") && h.includes('lang="en"') ? null : "영어 화면 아님"));
+  await check("영어 화면(Accept-Language)", "/tree/new", (h) => (h.includes("Decorate my tree") ? null : "영어 화면 아님"), undefined, "en-US,en;q=0.9");
   await check("손상된 카드 링크", "/card/1broken@@", (h) => (h.includes("링크가 손상됐어요") ? null : "오류 화면 아님"));
   await check("너무 긴 카드 링크", `/card/1${"A".repeat(4100)}`, (h) => (h.includes("링크가 너무 길어요") ? null : "오류 화면 아님"));
   await check("OG 이미지", `/card/${card}/opengraph-image`, (_h, r) =>

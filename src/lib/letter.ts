@@ -1,4 +1,5 @@
 import { cleanText, decodeState, encodeState, type DecodeResult } from "./codec";
+import type { Lang } from "@/i18n/config";
 
 /**
  * 봉인 편지. 크리스마스(12/25 00:00 KST) 전에는 잠긴 화면을 보여 주는 "연출용" 봉인입니다.
@@ -7,8 +8,8 @@ import { cleanText, decodeState, encodeState, type DecodeResult } from "./codec"
 
 export const LETTER_LIMITS = { to: 20, from: 20, message: 500 } as const;
 
-export type Letter = { to: string; from: string; message: string; year: number };
-type LetterWire = { t: string; f: string; m: string; y: number };
+export type Letter = { to: string; from: string; message: string; year: number; lang: Lang };
+type LetterWire = { t: string; f: string; m: string; y: number; l?: "en" };
 
 export function validateLetter(input: unknown): Letter | null {
   if (!input || typeof input !== "object") return null;
@@ -18,11 +19,13 @@ export function validateLetter(input: unknown): Letter | null {
   const message = cleanText(w.m, LETTER_LIMITS.message, true);
   const year = typeof w.y === "number" && Number.isInteger(w.y) && w.y >= 2024 && w.y <= 2100 ? w.y : null;
   if (!to || !from || !message || !year) return null;
-  return { to, from, message, year };
+  return { to, from, message, year, lang: w.l === "en" ? "en" : "ko" };
 }
 
 export function encodeLetter(l: Letter): string {
-  return encodeState({ t: l.to, f: l.from, m: l.message, y: l.year } satisfies LetterWire);
+  const wire: LetterWire = { t: l.to, f: l.from, m: l.message, y: l.year };
+  if (l.lang === "en") wire.l = "en";
+  return encodeState(wire);
 }
 
 export function decodeLetter(raw: string | undefined): DecodeResult<Letter> {

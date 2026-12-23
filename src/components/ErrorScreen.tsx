@@ -1,14 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import Header from "./Header";
+import { useI18n } from "@/i18n/client";
+import type { DecodeError } from "@/lib/codec";
 
 type Props = {
-  title: string;
-  body: string;
+  /** 직접 문구를 주거나, 링크 해석 오류 종류를 주면 사전에서 문구를 고릅니다. */
+  title?: string;
+  body?: string;
+  error?: DecodeError;
   retryHref?: string;
   retryLabel?: string;
 };
 
-export default function ErrorScreen({ title, body, retryHref, retryLabel }: Props) {
+export default function ErrorScreen({ title, body, error, retryHref, retryLabel }: Props) {
+  const { t } = useI18n();
+  const m = error ? t.errors[error] : null;
   return (
     <>
       <Header />
@@ -19,16 +27,16 @@ export default function ErrorScreen({ title, body, retryHref, retryLabel }: Prop
           <circle cx="70" cy="26" r="14" fill="#1d2a55" stroke="#ffcf70" strokeWidth="3" />
           <path d="M70 18v10M70 32v2" stroke="#ffcf70" strokeWidth="3" strokeLinecap="round" />
         </svg>
-        <h1 className="mt-6 text-2xl font-bold text-cream">{title}</h1>
-        <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-cream/70">{body}</p>
+        <h1 className="mt-6 text-2xl font-bold text-cream">{m?.title ?? title}</h1>
+        <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-cream/70">{m?.body ?? body}</p>
         <div className="mt-8 grid w-full max-w-xs gap-3">
           {retryHref && (
             <Link href={retryHref} className="btn-primary">
-              {retryLabel ?? "새로 만들기"}
+              {retryLabel}
             </Link>
           )}
           <Link href="/" className="btn-secondary">
-            처음으로
+            {t.common.home}
           </Link>
         </div>
       </main>

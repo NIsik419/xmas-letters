@@ -1,6 +1,6 @@
 import { OG_CONTENT_TYPE, OG_SIZE, renderOg } from "@/lib/og";
 
-export const alt = "밀랍으로 봉인된 편지 봉투";
+export const alt = "An envelope sealed with wax";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 

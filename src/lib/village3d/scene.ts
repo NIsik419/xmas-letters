@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { Shop } from "@/config/shops";
+import type { Lang } from "@/i18n/config";
+import { dict } from "@/i18n/dict";
 import { brandBaseline, clamp, easeInOutCubic, FrameGovernor, QUALITY, STORY } from "./policy";
 import { CAPTION_FONT, labelTexture, radialTexture } from "./textures";
 
@@ -12,6 +14,7 @@ export type TargetId = `shop:${string}` | "tree" | "post";
 
 export type VillageOptions = {
   shops: Shop[];
+  lang: Lang;
   reducedMotion: boolean;
   initialLevel: number;
   /** 강제 모드(?3d=1)에서는 느려도 2.5D로 내려가지 않음 */
@@ -274,7 +277,7 @@ export function createVillage(canvas: HTMLCanvasElement, opts: VillageOptions): 
   ];
   opts.shops.slice(0, slots.length).forEach((shop, i) => {
     const s = slots[i];
-    const house = makeHouse({ w: 4.2, d: 3.6, h: 2.9, wall: shop.wall, roof: shop.roof, label: shop.name });
+    const house = makeHouse({ w: 4.2, d: 3.6, h: 2.9, wall: shop.wall, roof: shop.roof, label: shop.name[opts.lang] });
     house.position.set(s.x, 0, s.z);
     house.rotation.y = (Math.PI / 2) * s.face; // 앞면(+z)이 길을 보도록
     house.updateMatrixWorld(true);
@@ -291,7 +294,7 @@ export function createVillage(canvas: HTMLCanvasElement, opts: VillageOptions): 
 
   // 우체국(길 끝, 조금 더 큼)
   {
-    const post = makeHouse({ w: 6.4, d: 4.4, h: 3.8, wall: "#f4e3c8", roof: "#b52f2f", label: "눈꽃우체국" });
+    const post = makeHouse({ w: 6.4, d: 4.4, h: 3.8, wall: "#f4e3c8", roof: "#b52f2f", label: dict[opts.lang].site.name });
     post.position.set(0, 0, POST_Z);
     post.updateMatrixWorld(true);
     // 빨간 우체통
@@ -330,7 +333,7 @@ export function createVillage(canvas: HTMLCanvasElement, opts: VillageOptions): 
     towerGlow.position.set(0, 3.8 + towerH - 2.6, tz + tw / 2 + 0.4);
     towerGlow.scale.setScalar(3.4);
     post.add(towerGlow);
-    const tl = labelTexture("눈꽃우체국", "#b52f2f", "#fff6e5");
+    const tl = labelTexture(dict[opts.lang].site.name, "#b52f2f", "#fff6e5");
     track(tl.texture);
     const tSign = new THREE.Mesh(track(new THREE.PlaneGeometry(0.8 * tl.aspect, 0.8)), basic("#ffffff", { map: tl.texture, transparent: true, toneMapped: false }));
     tSign.position.set(0, 3.8 + towerH - 0.8, tz + tw / 2 + 0.05);
@@ -741,11 +744,11 @@ export function createVillage(canvas: HTMLCanvasElement, opts: VillageOptions): 
     g.shadowBlur = 12;
     g.fillStyle = "#ffe7b0";
     g.font = `700 40px ${CAPTION_FONT}`;
-    g.fillText("✦ 눈꽃우체국", STORY.width / 2, y);
+    g.fillText(`✦ ${dict[opts.lang].site.name}`, STORY.width / 2, y);
     g.shadowBlur = 0;
     g.fillStyle = "rgba(255,246,229,0.75)";
     g.font = `500 26px ${CAPTION_FONT}`;
-    g.fillText("링크 하나로 전하는 크리스마스", STORY.width / 2, y + 42);
+    g.fillText(dict[opts.lang].v3d.caption, STORY.width / 2, y + 42);
     return await new Promise<Blob>((resolve, reject) =>
       out.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"),
     );

@@ -3,9 +3,16 @@
 import { useState } from "react";
 import ShopSheet from "@/components/ShopSheet";
 import { SHOPS, type Shop } from "@/config/shops";
+import { useI18n } from "@/i18n/client";
+import type { Lang } from "@/i18n/config";
+
+function shopLabel(name: string, lang: Lang) {
+  const max = lang === "en" ? 14 : 7;
+  return name.length > max ? name.slice(0, max) + "…" : name;
+}
 
 /** 2.5D(아이소메트릭 느낌) 집 하나. (x, y)는 바닥 가운데. */
-function House({ shop, onOpen }: { shop: Shop; onOpen: () => void }) {
+function House({ shop, onOpen, lang, label }: { shop: Shop; onOpen: () => void; lang: Lang; label: string }) {
   const { x, y, roof, wall } = shop;
   const w = 34; // 반폭
   const h = 34; // 벽 높이
@@ -14,7 +21,7 @@ function House({ shop, onOpen }: { shop: Shop; onOpen: () => void }) {
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${shop.name} 들어가기`}
+      aria-label={label}
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -43,20 +50,21 @@ function House({ shop, onOpen }: { shop: Shop; onOpen: () => void }) {
       <rect x={x - 6} y={y - 18} width="12" height="18" rx="5" fill="#3b2418" />
       {/* 간판 */}
       <rect x={x - 30} y={y + 8} width="60" height="15" rx="4" fill="#0b1229" opacity="0.85" />
-      <text x={x} y={y + 19} textAnchor="middle" fontSize="8.5" fill="#fff6e5" fontWeight="700">
-        {shop.name.length > 7 ? shop.name.slice(0, 7) + "…" : shop.name}
+      <text x={x} y={y + 19} textAnchor="middle" fontSize={lang === "en" ? 6.2 : 8.5} fill="#fff6e5" fontWeight="700">
+        {shopLabel(shop.name[lang], lang)}
       </text>
     </g>
   );
 }
 
 export default function Village() {
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState<Shop | null>(null);
 
   return (
     <>
       <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-night-800/50">
-        <svg viewBox="0 0 360 420" className="h-auto w-full" role="group" aria-label="크리스마스 마을. 가게를 눌러 구경할 수 있어요.">
+        <svg viewBox="0 0 360 420" className="h-auto w-full" role="group" aria-label={t.village.mapLabel}>
           {/* 바닥(눈 덮인 땅) */}
           <path d="M180 60 L350 200 L180 400 L10 200Z" fill="#e8eefc" />
           <path d="M180 60 L350 200 L180 400 L10 200Z" fill="url(#snowShade)" />
@@ -90,17 +98,17 @@ export default function Village() {
             </g>
           ))}
           {SHOPS.map((s) => (
-            <House key={s.id} shop={s} onOpen={() => setOpen(s)} />
+            <House key={s.id} shop={s} lang={lang} label={t.village.enter(s.name[lang])} onOpen={() => setOpen(s)} />
           ))}
         </svg>
       </div>
 
-      <ul className="mt-4 grid grid-cols-2 gap-2" aria-label="가게 목록">
+      <ul className="mt-4 grid grid-cols-2 gap-2" aria-label={t.village.shopList}>
         {SHOPS.map((s) => (
           <li key={s.id}>
             <button type="button" onClick={() => setOpen(s)} className="flex w-full items-center gap-2 rounded-2xl bg-white/5 px-3 py-3 text-left text-sm hover:bg-white/10">
               <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: s.roof }} aria-hidden />
-              {s.name}
+              {s.name[lang]}
             </button>
           </li>
         ))}

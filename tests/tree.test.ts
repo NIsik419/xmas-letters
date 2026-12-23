@@ -5,7 +5,7 @@ import {
   SLOTS, TREE_LIMITS, type Tree,
 } from "@/lib/tree";
 
-const base: Tree = { id: "abcd2345", name: "하늘", ornaments: [{ slot: 0, type: "star", by: "", message: "" }] };
+const base: Tree = { id: "abcd2345", name: "하늘", ornaments: [{ slot: 0, type: "star", by: "", message: "" }], lang: "ko" };
 
 describe("tree", () => {
   it("has 12 ornament types", () => {
