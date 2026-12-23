@@ -5,16 +5,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/i18n/client";
 
-function Loading() {
-  const { t } = useI18n();
-  return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-night-900" data-world="loading">
-      <span className="text-sm text-cream/70">{t.world.loading}</span>
-    </div>
-  );
-}
+import WorldLoading from "./WorldLoading";
 
-const WorldView = dynamic(() => import("./WorldView"), { ssr: false, loading: () => <Loading /> });
+const WorldView = dynamic(() => import("./WorldView"), { ssr: false, loading: () => <WorldLoading progress={18} /> });
 
 function hasWebgl() {
   try {
@@ -36,7 +29,7 @@ export default function WorldGate() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode(hasWebgl() ? "3d" : "none");
   }, []);
-  if (mode === "pending") return <Loading />;
+  if (mode === "pending") return <WorldLoading progress={8} />;
   if (mode === "3d") return <WorldView onFail={() => setMode("none")} />;
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center" data-world="fallback">

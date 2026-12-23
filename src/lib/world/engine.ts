@@ -7,7 +7,7 @@ import type { Lang } from "@/i18n/config";
 import { dict } from "@/i18n/dict";
 import type { OrnamentType } from "@/lib/tree";
 import { brandBaseline, clamp, easeInOutCubic, FrameGovernor, STORY } from "@/lib/village3d/policy";
-import { CAPTION_FONT, labelTexture, radialTexture } from "@/lib/village3d/textures";
+import { CAPTION_FONT, radialTexture } from "@/lib/village3d/textures";
 import { buildBuilding, type BuildCtx } from "./buildings";
 import {
   animateRig, CAROLER_LOOKS, makePerson, makeReindeer, PLAYER_LOOK, SANTA_LOOK, SHOPKEEPER_LOOKS, VILLAGER_LOOKS, type Rig,
@@ -24,9 +24,11 @@ import {
   buildBackdrop, buildCarousel, buildGround, buildLamps, buildSmallProps, buildStalls, buildTrack, buildTree, buildWater, type PropsOut,
 } from "./props";
 import { bloomOn, SNOW_MAX, WORLD_MAX_LEVEL, WORLD_QUALITY } from "./quality";
+import { bubbleTexture } from "./textures";
 
 export type Pose = "none" | "wave" | "cheer" | "peace" | "sit";
 export type Area = "out" | "post" | "bakery";
+export type DoorTransitionPhase = "idle" | "entering" | "closing" | "closed" | "opening";
 
 export type WorldOptions = {
   lang: Lang;
@@ -43,6 +45,8 @@ export type WorldOptions = {
   /** 지난번에 빈 소원 수(광장에서 등불로 띄움) */
   wishes: number;
   fadeEl?: HTMLElement | null;
+  onProgress?: (pct: number) => void;
+  onDoorTransition?: (phase: DoorTransitionPhase, target: Area) => void;
   onReady: () => void;
   onNear: (it: Interactable | null) => void;
   onInteract: (it: Interactable) => void;
@@ -236,6 +240,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   const ground = buildGround(disposables);
   outdoor.add(ground);
   outdoor.add(buildBackdrop(disposables));
+  opts.onProgress?.(65);
 
   // ---------- 실내 ----------
   const roomS = new Batch();
@@ -396,12 +401,12 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     if (n.bubble) return n.bubble;
     let lt = bubbleTex.get(n.line);
     if (!lt) {
-      lt = labelTexture(n.line, "rgba(11,18,41,0.92)", "#fff6e5");
+      lt = bubbleTexture(n.line);
       track(lt.texture);
       bubbleTex.set(n.line, lt);
     }
     const sp = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: lt.texture, transparent: true, depthTest: false, fog: false })));
-    sp.scale.set(0.46 * lt.aspect, 0.46, 1);
+    sp.scale.set(0.58 * lt.aspect, 0.58, 1);
     sp.renderOrder = 20;
     outdoor.add(sp);
     n.bubble = sp;
@@ -773,11 +778,23 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     placeWarmLights();
   }
 
-  async function fadeTo(fn: () => void) {
+  async function fadeTo(fn: () => void, target: Area) {
     if (fading) return;
     fading = true;
+    const onDoor = opts.onDoorTransition;
     const el = opts.fadeEl;
-    if (el && !opts.reducedMotion) {
+    if (onDoor && !opts.reducedMotion) {
+      onDoor("entering", target);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      onDoor("closing", target);
+      await new Promise((r) => setTimeout(r, 310));
+      onDoor("closed", target);
+      fn();
+      await new Promise((r) => setTimeout(r, 140));
+      onDoor("opening", target);
+      await new Promise((r) => setTimeout(r, 360));
+      onDoor("idle", target);
+    } else if (el && !opts.reducedMotion) {
       el.style.transition = "opacity 220ms ease";
       el.style.opacity = "1";
       await new Promise((r) => setTimeout(r, 240));
@@ -798,13 +815,13 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     const it = near;
     if (area === "out" && (it.id === "post" || it.id === "bakery")) {
       const room = rooms[it.id as "post" | "bakery"];
-      void fadeTo(() => setArea(it.id as Area, room.spawn));
+      void fadeTo(() => setArea(it.id as Area, room.spawn), it.id as Area);
       return;
     }
     if (it.kind === "exit" && area !== "out") {
       const b = BUILDINGS.find((x) => x.id === area)!;
       const dp = doorPoint(b, 2.4);
-      void fadeTo(() => setArea("out", { ...dp, yaw: b.rot }));
+      void fadeTo(() => setArea("out", { ...dp, yaw: b.rot }), "out");
       return;
     }
     opts.onInteract(it);
@@ -1004,7 +1021,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       const b = bubbleFor(closest);
       b.visible = true;
       const p = closest.rig.root.position;
-      b.position.set(p.x, (closest.rig.kind === "reindeer" ? 3.1 : 2.75) * closest.rig.root.scale.y + 0.1, p.z);
+      b.position.set(p.x, (closest.rig.kind === "reindeer" ? 3.1 : 2.75) * closest.rig.root.scale.y + 0.22, p.z);
     }
   }
 
@@ -1271,6 +1288,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     else renderer.render(scene, camera);
     if (!readySent) {
       readySent = true;
+      opts.onProgress?.(100);
       opts.onReady();
     }
     fpsFrames++;

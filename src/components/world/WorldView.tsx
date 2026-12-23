@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Sheet from "../Sheet";
 import ShopSheet from "../ShopSheet";
+import DoorTransition, { type DoorPhase } from "./DoorTransition";
 import Joystick from "./Joystick";
+import WorldLoading from "./WorldLoading";
 import { WORLD_SHOPS } from "@/config/shops";
 import { useI18n } from "@/i18n/client";
 import { listMyTrees } from "@/lib/myTrees";
@@ -57,6 +59,9 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
   const ctrlRef = useRef<WorldController | null>(null);
   const savedRef = useRef<Saved>({ stamps: [], flakes: [] });
   const [ready, setReady] = useState(false);
+  const [loadPct, setLoadPct] = useState(28);
+  const [showLoad, setShowLoad] = useState(true);
+  const [door, setDoor] = useState<{ phase: DoorPhase; target: Area }>({ phase: "idle", target: "out" });
   const [near, setNear] = useState<Interactable | null>(null);
   const [area, setArea] = useState<Area>("out");
   const [sheet, setSheet] = useState<SheetKind>(null);
@@ -81,6 +86,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     if (!canvas) return;
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const params = new URLSearchParams(window.location.search);
     const debug = params.has("debug");
     const q = params.get("q");
@@ -88,11 +94,12 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     const saved = loadSaved();
     savedRef.current = saved;
     const trees = listMyTrees();
+    let hideTimer = 0;
     let ctrl: WorldController;
     try {
       ctrl = createWorld(canvas, {
         lang,
-        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        reducedMotion,
         initialLevel: initialWorldLevel({ coarse, small, dpr: window.devicePixelRatio || 1, cores: navigator.hardwareConcurrency }),
         fixedLevel,
         desktop: !coarse && !small,
@@ -102,7 +109,13 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
         collected: saved.flakes,
         wishes: wishCount(),
         fadeEl: fadeRef.current,
-        onReady: () => setReady(true),
+        onProgress: (pct) => setLoadPct(pct),
+        onDoorTransition: (phase, target) => setDoor({ phase, target }),
+        onReady: () => {
+          setLoadPct(100);
+          setReady(true);
+          hideTimer = window.setTimeout(() => setShowLoad(false), reducedMotion ? 0 : 320);
+        },
         onNear: setNear,
         onInteract: (it) => {
           if (it.kind === "shop" && it.shop) setSheet({ kind: "shop", id: it.shop });
@@ -145,6 +158,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     };
     canvas.addEventListener("webglcontextlost", onLost);
     return () => {
+      window.clearTimeout(hideTimer);
       canvas.removeEventListener("webglcontextlost", onLost);
       ctrl.dispose();
       ctrlRef.current = null;
@@ -237,11 +251,8 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
     <div className="fixed inset-0 z-20 overflow-hidden bg-night-900" data-world="3d" data-area={area}>
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none select-none" aria-label={t.world.canvasLabel} role="img" />
       <div ref={fadeRef} className="pointer-events-none absolute inset-0 z-40 bg-night-950 opacity-0" aria-hidden />
-      {!ready && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-night-900">
-          <span className="text-sm text-cream/70">{t.world.loading}</span>
-        </div>
-      )}
+      <DoorTransition phase={door.phase} target={door.target} />
+      {showLoad && <WorldLoading progress={loadPct} fading={ready} />}
 
       {!photo && (
         <>

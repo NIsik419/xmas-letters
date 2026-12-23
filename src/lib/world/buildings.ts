@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Batch, G, matrixOf, prism } from "./geo";
 import type { BuildingSpec } from "./layout";
-import { labelTexture } from "../village3d/textures";
+import { signTexture } from "./textures";
 
 /**
  * 가게·우체국 건물. 지붕 모양, 차양, 진열창, 굴뚝, 문 위치, 돌출창, 발코니가 건물마다 달라
@@ -120,7 +120,7 @@ export function buildBuilding(spec: BuildingSpec, ctx: BuildCtx) {
   // ---------- 간판 ----------
   {
     const text = ctx.label(spec.shop ?? spec.id);
-    const lt = labelTexture(text, "#21243a", "#fff2d0");
+    const lt = signTexture(text, spec.id === "post");
     ctx.disposables.push(lt.texture);
     const sh = spec.id === "post" ? 0.9 : 0.62;
     const geo = new THREE.PlaneGeometry(sh * lt.aspect, sh);
