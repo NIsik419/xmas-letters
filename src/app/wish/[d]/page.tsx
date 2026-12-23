@@ -16,8 +16,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = decodeWish(d);
   if (!r.ok) return { title: (await getDict()).t.errors.unreadableWish, robots: { index: false } };
   const L = r.value.lang;
-  const title = dict[L].wish.ogTitle(r.value.name);
-  const description = wishShareText(r.value, L);
+  const lantern = r.value.style === 3;
+  const title = lantern ? dict[L].seoul.lantern.cardTitle(r.value.name) : dict[L].wish.ogTitle(r.value.name);
+  const description = lantern ? dict[L].seoul.lantern.share(r.value.name) : wishShareText(r.value, L);
   return {
     title,
     description,

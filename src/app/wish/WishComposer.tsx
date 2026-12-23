@@ -14,7 +14,7 @@ export default function WishComposer() {
   const { t, lang } = useI18n();
   const [name, setName] = useState("");
   const [wish, setWish] = useState("");
-  const [style, setStyle] = useState<0 | 1 | 2>(0);
+  const [style, setStyle] = useState<0 | 1 | 2 | 3>(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Wish | null>(null);
 

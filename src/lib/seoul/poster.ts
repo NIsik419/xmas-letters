@@ -11,7 +11,7 @@ export const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sys
 export type PosterOrnament = { slot: number; color?: string; country?: string };
 export type PosterArt =
   | { kind: "tree"; ornaments: PosterOrnament[] }
-  | { kind: "stamps"; zones: Array<{ label: string; done: boolean }> }
+  | { kind: "stamps"; zones: Array<{ label: string; done: boolean; color?: string }> }
   | { kind: "lantern" }
   | { kind: "type"; emoji: string; colors: [string, string] };
 
@@ -281,28 +281,27 @@ export async function drawPoster(input: PosterInput): Promise<Blob> {
   if (art.kind === "tree") drawTree(g, art.ornaments, W / 2, artTop, artBottom - artTop);
   else if (art.kind === "stamps") {
     const cols = 3;
-    const size = 190;
-    const gap = 40;
+    const size = 160;
+    const gap = 70;
     const startX = W / 2 - (cols * size + (cols - 1) * gap) / 2;
     art.zones.forEach((z, i) => {
       const x = startX + (i % cols) * (size + gap);
-      const yy = artTop + Math.floor(i / cols) * (size + 70);
+      const yy = artTop + Math.floor(i / cols) * (size + 120);
       g.save();
       g.translate(x + size / 2, yy + size / 2);
-      g.rotate(((i % 3) - 1) * 0.06);
-      g.fillStyle = z.done ? "#c33f3f" : "rgba(255,255,255,0.08)";
+      g.fillStyle = z.done ? z.color ?? "#c33f3f" : "rgba(11,18,41,0.6)";
       g.beginPath();
       g.arc(0, 0, size / 2, 0, Math.PI * 2);
       g.fill();
-      g.strokeStyle = z.done ? "#ffcf70" : "rgba(255,255,255,0.3)";
+      g.strokeStyle = z.done ? "#ffcf70" : "rgba(255,255,255,0.35)";
       g.lineWidth = 6;
       g.setLineDash(z.done ? [] : [12, 10]);
       g.stroke();
       g.setLineDash([]);
-      if (z.done) star(g, 0, -18, 40, 16, "#ffcf70");
-      g.fillStyle = z.done ? "#fff6e5" : "rgba(255,246,229,0.5)";
-      g.font = `700 28px ${FONT}`;
-      g.fillText(z.label, 0, 52);
+      if (z.done) star(g, 0, 0, 44, 18, "#ffcf70");
+      g.fillStyle = z.done ? "#fff6e5" : "rgba(255,246,229,0.55)";
+      g.font = `700 30px ${FONT}`;
+      g.fillText(z.label, 0, size / 2 + 48);
       g.restore();
     });
   } else if (art.kind === "lantern") {

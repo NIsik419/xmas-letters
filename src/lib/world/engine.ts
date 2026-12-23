@@ -20,6 +20,8 @@ import {
   TRAIN_R, WALK_LOOPS, type Interactable,
 } from "./layout";
 import { Particles } from "./particles";
+import { isNewYearWindow } from "@/lib/seoul/newYear";
+import { ZONES } from "@/lib/seoul/zones";
 import {
   buildBackdrop, buildCarousel, buildGround, buildLamps, buildSmallProps, buildStalls, buildTrack, buildTree, buildWater, type PropsOut,
 } from "./props";
@@ -505,6 +507,17 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     outdoor.add(m);
     return m;
   });
+  // 스탬프 자리마다 서울 스팟 이름 팻말(M4)
+  STAMPS.forEach((s) => {
+    const z = ZONES.find((x) => x.id === s.id);
+    if (!z) return;
+    const lt = labelTexture(z[opts.lang], z.color, "#fff6e5");
+    track(lt.texture);
+    const sp = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: lt.texture, transparent: true })));
+    sp.scale.set(0.55 * lt.aspect, 0.55, 1);
+    sp.position.set(s.x, 2.45, s.z);
+    outdoor.add(sp);
+  });
   const flakePos = collectiblePositions(outColliders, 24);
   const got = new Set(opts.collected.filter((i) => i < flakePos.length));
   const flakeGeo = track(new THREE.OctahedronGeometry(0.22, 0));
@@ -530,7 +543,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   scene.add(ring);
 
   // ---------- 등불 ----------
-  const LANTERN_MAX = 40;
+  const LANTERN_MAX = 60;
   const lanternGeo = track(new THREE.CylinderGeometry(0.28, 0.2, 0.55, 8));
   const lanterns = new THREE.InstancedMesh(lanternGeo, track(new THREE.MeshBasicMaterial({ color: "#ffb45c", toneMapped: false })), LANTERN_MAX);
   lanterns.count = 0;
@@ -547,6 +560,16 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   function launchLanternAt(p: THREE.Vector3) {
     if (lanternList.length >= LANTERN_MAX) lanternList.shift();
     lanternList.push({ p: p.clone(), t: 0, seed: Math.random() * 10 });
+  }
+  // 새해 등불 축제(M4): 한국 시간 12/31 18시~1/1, 또는 ?newyear=1
+  const newYear = isNewYearWindow(new Date()) || /[?&]newyear=1(&|$)/.test(window.location.search);
+  let festivalT = 0;
+  if (newYear) {
+    for (let i = 0; i < 24; i++) {
+      const a = rand(i * 5 + 3) * Math.PI * 2;
+      const d = 4 + rand(i * 5 + 4) * 16;
+      launchLanternAt(new THREE.Vector3(Math.sin(a) * d, 2 + rand(i) * 40, Math.cos(a) * d));
+    }
   }
   for (let i = 0; i < Math.min(6, opts.wishes); i++) {
     const a = (i / 6) * Math.PI * 2;
@@ -1162,6 +1185,16 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     lanterns.count = lanternList.length;
     lanterns.instanceMatrix.needsUpdate = true;
     (lanternHaloGeo.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+    // 새해 등불 축제: 광장 둘레에서 등불이 계속 떠오름
+    if (newYear && area === "out") {
+      festivalT -= dt;
+      if (festivalT <= 0) {
+        festivalT = opts.reducedMotion ? 3 : 0.9;
+        const a = Math.random() * Math.PI * 2;
+        const d = 4 + Math.random() * 14;
+        launchLanternAt(new THREE.Vector3(Math.sin(a) * d, 1.6, Math.cos(a) * d));
+      }
+    }
     // 불꽃놀이
     if (!opts.reducedMotion && now > nextFirework) {
       nextFirework = now + 75;

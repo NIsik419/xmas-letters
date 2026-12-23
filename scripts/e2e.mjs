@@ -213,6 +213,58 @@ await step("걸어 다니는 마을: 예전 카드 링크는 그대로 열림", 
   await p.waitForSelector("text=From. 서준", { timeout: 8000 });
 });
 
+await step("서울 트리: 국기 오너먼트 → 나라 순위 → 답례 트리 만들기", async () => {
+  const o = await page({ locale: "en-US" });
+  await o.goto(base + "/tree/new?seoul=1");
+  await o.waitForSelector("#country");
+  await o.fill("#name", "Alex");
+  await o.selectOption("#country", "US");
+  await o.click("button[type=submit]");
+  await o.waitForSelector("[data-ranking]");
+  const v = await page({ locale: "en-US" });
+  await v.goto(o.url());
+  await v.click("text=Hang an ornament");
+  await v.selectOption("#orn-country", "VN");
+  await v.fill("#by", "Mai");
+  await v.click("form button[type=submit]");
+  await v.waitForSelector("[data-back-cta]");
+  const rank = await v.textContent("[data-ranking]");
+  if (!rank.includes("United States") || !rank.includes("Vietnam")) throw new Error("ranking: " + rank);
+  await v.click("[data-back-cta] a");
+  await v.waitForSelector("#country");
+  if ((await v.inputValue("#country")) !== "VN") throw new Error("country not carried over");
+  await v.fill("#name", "Mai");
+  await v.click("button[type=submit]");
+  await v.waitForSelector("[data-back-banner]");
+});
+
+await step("서울 카드: 영어 기본 템플릿 → 링크", async () => {
+  const p = await page({ locale: "en-US" });
+  await p.goto(base + "/card/new?seoul=1");
+  if ((await p.inputValue("#tpl-lang")) !== "en") throw new Error("template lang not en");
+  await p.click("[data-templates] button >> nth=0");
+  await p.fill("#to", "Mom");
+  await p.fill("#from", "Alex");
+  await p.click("text=Create link");
+  await shareUrl(p, "/card/1");
+});
+
+await step("서울 타입 테스트와 배지 링크", async () => {
+  const p = await page({ locale: "en-US" });
+  await p.goto(base + "/seoul/type");
+  await p.click("[data-type-start]");
+  for (let i = 0; i < 5; i++) await p.click(`[data-type-step='${i}'] button >> nth=0`);
+  await p.waitForSelector("[data-type-result]");
+  await p.evaluate(() => localStorage.setItem("noonkkot:world:v1", JSON.stringify({ stamps: ["gate", "tree"], flakes: [] })));
+  await p.goto(base + "/seoul/quest");
+  await p.waitForSelector("[data-zone='gate'][data-done='true']");
+  await p.fill("#badge-name", "Alex");
+  await p.click("text=Make badge link");
+  const url = await shareUrl(p, "/badge/");
+  await p.goto(url);
+  await p.waitForSelector("text=Seoul spots 2/6");
+});
+
 await browser.close();
 if (errors.length) {
   failed++;

@@ -107,3 +107,52 @@ describe("Seoul zones", () => {
     expect(ZONES.map((z) => z.id).sort()).toEqual(STAMPS.map((s) => s.id).sort());
   });
 });
+
+import { decodeBadge, encodeBadge } from "@/lib/seoul/badge";
+
+describe("badge links", () => {
+  it("round-trips name, country and visited spots", () => {
+    const b = { name: "Alex", country: "US", zones: ["gate", "post", "east"], lang: "en" as const };
+    const r = decodeBadge(encodeBadge(b));
+    expect(r.ok && r.value).toEqual(b);
+  });
+
+  it("rejects a badge with no spots", () => {
+    expect(decodeBadge(encodeBadge({ name: "A", zones: [], lang: "ko" })).ok).toBe(false);
+  });
+});
+
+import { isNewYearWindow } from "@/lib/seoul/newYear";
+import { QUESTIONS, scoreType, TYPE_IDS, TYPES } from "@/lib/seoul/typeTest";
+import { decodeWish, encodeWish } from "@/lib/wish";
+
+describe("Seoul type test", () => {
+  it("has 5 questions with 4 answers and every type is reachable", () => {
+    expect(QUESTIONS).toHaveLength(5);
+    for (const q of QUESTIONS) expect(q.answers).toHaveLength(4);
+    const reached = new Set<string>();
+    for (let n = 0; n < 4 ** 5; n++) {
+      const picks = Array.from({ length: 5 }, (_, i) => Math.floor(n / 4 ** i) % 4);
+      reached.add(scoreType(picks));
+    }
+    expect([...reached].sort()).toEqual([...TYPE_IDS].sort());
+    for (const id of TYPE_IDS) expect(TYPES[id].spots.length).toBeGreaterThan(0);
+  });
+});
+
+describe("New Year lantern", () => {
+  it("lantern wish (style 3) round-trips; old wish styles unchanged", () => {
+    const w = { name: "Mai", wish: "Speak better Korean", style: 3 as const, lang: "en" as const };
+    const r = decodeWish(encodeWish(w));
+    expect(r.ok && r.value).toEqual(w);
+    expect(decodeWish(encodeWish({ ...w, style: 0 })).ok).toBe(true);
+  });
+
+  it("festival window is New Year's Eve evening to Jan 1 in Korea time", () => {
+    expect(isNewYearWindow(new Date("2026-12-31T08:59:00Z"))).toBe(false); // 17:59 KST
+    expect(isNewYearWindow(new Date("2026-12-31T09:00:00Z"))).toBe(true); // 18:00 KST
+    expect(isNewYearWindow(new Date("2027-01-01T14:59:00Z"))).toBe(true); // 23:59 KST
+    expect(isNewYearWindow(new Date("2027-01-01T15:00:00Z"))).toBe(false); // 1/2 00:00 KST
+    expect(isNewYearWindow(new Date("2026-12-24T12:00:00Z"))).toBe(false);
+  });
+});
