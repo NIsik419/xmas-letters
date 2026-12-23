@@ -80,14 +80,13 @@ export default function InteractPrompt({ near, area, touch, label, onInteract }:
       setLeaving(false);
       return;
     }
-    if (!shown) return;
     setLeaving(true);
     const id = window.setTimeout(() => {
       setShown(null);
       setLeaving(false);
     }, 160);
     return () => window.clearTimeout(id);
-  }, [near, label, shown]);
+  }, [near, label]);
 
   if (!shown) return null;
   const active = !leaving && near !== null;

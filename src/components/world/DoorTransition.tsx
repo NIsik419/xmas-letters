@@ -111,12 +111,19 @@ export default function DoorTransition({ phase, target }: Props) {
         </div>
       </div>
 
-      {/* 문이 닫혔을 때 중앙에 잠깐 뜨는 장소 명패 */}
+      {/* 문이 닫혔을 때 중앙에 잠깐 뜨는 장소 명패와 리스 */}
       <div
         className="absolute inset-0 flex items-center justify-center transition-opacity duration-200"
-        style={{ opacity: phase === "closed" ? 1 : 0 }}
+        style={{ opacity: phase === "closed" || phase === "closing" ? 1 : 0 }}
       >
-        <div className="rounded-2xl border border-glow/60 bg-night-950/90 px-5 py-2.5 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-glow/70 bg-night-950/92 px-6 py-3 text-center">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden>
+            <circle cx="14" cy="14" r="9.5" fill="none" stroke="#2e7d57" strokeWidth="4.2" />
+            <circle cx="14" cy="22.5" r="2.5" fill="#d64545" />
+            <circle cx="14" cy="5.2" r="1.6" fill="#ffcf70" />
+            <circle cx="6.2" cy="14" r="1.4" fill="#ffcf70" />
+            <circle cx="21.8" cy="14" r="1.4" fill="#ffcf70" />
+          </svg>
           <p className="font-serif text-base font-bold text-cream">✦ {plaque} ✦</p>
         </div>
       </div>

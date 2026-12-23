@@ -50,8 +50,8 @@ export default function WorldLoading({ progress, fading = false }: Props) {
           <g clipPath="url(#wl-arch)">
             <rect x="16" y="8" width="248" height="156" fill="url(#wl-sky)" />
             {/* 초승달 */}
-            <circle cx="76" cy="48" r="14" fill="#fff1c2" />
-            <circle cx="82" cy="44" r="12" fill="#101a42" />
+            <circle cx="72" cy="48" r="20" fill="#ffcf70" opacity="0.12" />
+            <path d="M78 35a13 13 0 1 0 9 22 10.5 10.5 0 1 1-9-22z" fill="#fff2c4" />
             {/* 반짝이는 별 */}
             <g fill="#ffe7b0">
               <circle cx="122" cy="34" r="1.8" className="twinkle" />

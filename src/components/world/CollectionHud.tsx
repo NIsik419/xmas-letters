@@ -74,7 +74,7 @@ export default function CollectionHud({ stamps, stampsTotal, flakes, flakesTotal
             );
           })}
         </div>
-        <span className={`ml-auto font-semibold tabular-nums ${stampsDone ? "text-glow" : "text-cream/85"}`}>
+        <span className={`ml-auto min-w-[34px] text-right font-semibold tabular-nums ${stampsDone ? "text-glow" : "text-cream/85"}`}>
           {stamps}/{stampsTotal}
         </span>
       </button>
@@ -97,7 +97,7 @@ export default function CollectionHud({ stamps, stampsTotal, flakes, flakesTotal
             style={{ width: `${flakePct}%` }}
           />
         </div>
-        <span className={`ml-auto font-semibold tabular-nums ${flakesDone ? "text-sky-200" : "text-cream/85"}`}>
+        <span className={`ml-auto min-w-[34px] text-right font-semibold tabular-nums ${flakesDone ? "text-sky-200" : "text-cream/85"}`}>
           {flakes}/{flakesTotal}
         </span>
       </button>

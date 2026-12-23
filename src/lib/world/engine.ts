@@ -46,6 +46,7 @@ export type WorldOptions = {
   wishes: number;
   fadeEl?: HTMLElement | null;
   onProgress?: (pct: number) => void;
+  onIntroDone?: () => void;
   onDoorTransition?: (phase: DoorTransitionPhase, target: Area) => void;
   onReady: () => void;
   onNear: (it: Interactable | null) => void;
@@ -787,12 +788,12 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       onDoor("entering", target);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       onDoor("closing", target);
-      await new Promise((r) => setTimeout(r, 310));
+      await new Promise((r) => setTimeout(r, 300));
       onDoor("closed", target);
       fn();
-      await new Promise((r) => setTimeout(r, 140));
+      await new Promise((r) => setTimeout(r, 240));
       onDoor("opening", target);
-      await new Promise((r) => setTimeout(r, 360));
+      await new Promise((r) => setTimeout(r, 420));
       onDoor("idle", target);
     } else if (el && !opts.reducedMotion) {
       el.style.transition = "opacity 220ms ease";
@@ -912,6 +913,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   let disposed = false;
   let lightTick = 0;
   let readySent = false;
+  let introDoneSent = false;
   let updateMs = 0;
 
   function updatePlayer(dt: number) {
@@ -1021,7 +1023,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       const b = bubbleFor(closest);
       b.visible = true;
       const p = closest.rig.root.position;
-      b.position.set(p.x, (closest.rig.kind === "reindeer" ? 3.1 : 2.75) * closest.rig.root.scale.y + 0.22, p.z);
+      b.position.set(p.x, (closest.rig.kind === "reindeer" ? 3.1 : 2.75) * closest.rig.root.scale.y + 0.42, p.z);
     }
   }
 
@@ -1290,6 +1292,10 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       readySent = true;
       opts.onProgress?.(100);
       opts.onReady();
+    }
+    if (!introDoneSent && introT >= 1) {
+      introDoneSent = true;
+      opts.onIntroDone?.();
     }
     fpsFrames++;
     fpsTime += rawDt;

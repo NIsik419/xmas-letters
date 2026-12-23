@@ -151,11 +151,13 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
         wishes: wishCount(),
         fadeEl: fadeRef.current,
         onProgress: (pct) => setLoadPct(pct),
+        onIntroDone: () => {
+          if (!hasSeenGuide()) setGuideOpen(true);
+        },
         onDoorTransition: (phase, target) => setDoor({ phase, target }),
         onReady: () => {
           setLoadPct(100);
           setReady(true);
-          if (!hasSeenGuide()) setGuideOpen(true);
           hideTimer = window.setTimeout(() => setShowLoad(false), reducedMotion ? 0 : 320);
         },
         onNear: setNear,
