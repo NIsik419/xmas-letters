@@ -7,7 +7,8 @@ import { chromium } from "playwright-core";
 
 const base = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 const executablePath = process.env.CHROME_PATH || undefined;
-const browser = await chromium.launch({ executablePath });
+// 3D 장면 확인용: GPU가 없는 CI에서도 WebGL이 돌도록 소프트웨어 렌더러를 허용
+const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const vp = { viewport: { width: 390, height: 844 } };
 const errors = [];
 let failed = 0;
@@ -112,6 +113,35 @@ await step("마을: 가게 열기와 종소리 토글", async () => {
   await p.keyboard.press("Escape");
   await p.click("text=종소리 켜기");
   await p.click("text=종소리 끄기");
+});
+
+await step("3D 첫 화면(?3d=1): 탭으로 트리 패널, 닫으면 복귀, 마을 사진 1080x1920", async () => {
+  const p = await page({ acceptDownloads: true });
+  await p.goto(base + "/?3d=1");
+  await p.waitForSelector("[data-home-mode='3d']");
+  await p.waitForFunction(() => !!window.__noonkkotVillage);
+  await p.waitForTimeout(3200);
+  const t = await p.evaluate(() => window.__noonkkotVillage.project("tree"));
+  await p.mouse.click(t.x, t.y);
+  await p.waitForSelector("text=광장의 크리스마스 트리", { timeout: 5000 });
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(1300);
+  const post = await p.evaluate(() => window.__noonkkotVillage.project("post"));
+  await p.mouse.click(post.x, post.y);
+  await p.waitForSelector("text=무엇을 보낼까요?", { timeout: 5000 });
+  await p.keyboard.press("Escape");
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.click("text=마을 사진 찍기")]);
+  const buf = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c));
+  const w = buf.readUInt32BE(16);
+  const h = buf.readUInt32BE(20);
+  if (w !== 1080 || h !== 1920) throw new Error(`캡처 크기 ${w}x${h}`);
+});
+
+await step("3D 끄기(?3d=0): 기존 메뉴형 첫 화면", async () => {
+  const p = await page();
+  await p.goto(base + "/?3d=0");
+  await p.waitForSelector("[data-home-mode='classic']");
+  await p.waitForSelector("text=더 놀거리");
 });
 
 await browser.close();

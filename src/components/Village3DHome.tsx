@@ -169,7 +169,7 @@ export default function Village3DHome({ forced, onFallback }: Props) {
         ))}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-[calc(11dvh+96px)] z-10 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-0 top-[calc(13dvh+100px)] z-10 flex justify-center">
         {hint && ready && <span className="fade-up rounded-full bg-night-950/70 px-3 py-1.5 text-xs text-cream/85">건물이나 트리를 눌러 보세요 · 끌어서 둘러보기</span>}
       </div>
 
@@ -180,7 +180,7 @@ export default function Village3DHome({ forced, onFallback }: Props) {
         메뉴로 보기
       </Link>
 
-      <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-[calc(12dvh+150px)] z-30 flex justify-center px-6">
+      <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-[calc(15dvh+130px)] z-30 flex justify-center px-6">
         {toast && <span className="fade-up rounded-full bg-night-950/90 px-4 py-2 text-sm text-cream shadow-lg">{toast}</span>}
       </p>
 
