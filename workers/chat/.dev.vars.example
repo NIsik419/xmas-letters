@@ -1,0 +1,3 @@
+# 로컬 개발(npm run dev)에서만 쓰는 값. npm run dev가 처음 한 번 .dev.vars로 복사합니다.
+# 배포에는 쓰이지 않습니다(wrangler.jsonc의 ALLOWED_ORIGINS가 배포용).
+ALLOWED_ORIGINS="http://localhost:3000,http://localhost:3100,http://localhost:3200"

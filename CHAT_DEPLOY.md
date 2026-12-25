@@ -26,7 +26,7 @@ NEXT_PUBLIC_CHAT_WS_URL=ws://localhost:8787 npm run dev   # http://localhost:300
 
 부하 테스트: `cd workers/chat && node scripts/load.mjs 200 ws://127.0.0.1:8787 http://localhost:3000`
 
-> `wrangler.jsonc`의 `ALLOWED_ORIGINS` 기본값은 localhost 3000/3100/3200입니다. 다른 포트를 쓰면 거기에 더하세요.
+> 로컬 개발 주소(localhost 3000/3100/3200)는 `workers/chat/.dev.vars`에서만 허용합니다. `npm run dev`가 처음 한 번 `.dev.vars.example`을 복사해 만들고, 다른 포트를 쓰면 `.dev.vars`에 더하세요. `wrangler.jsonc`의 `ALLOWED_ORIGINS`는 배포용 실제 사이트 주소만 둡니다.
 
 ---
 
@@ -62,7 +62,7 @@ curl https://noonkkot-chat.<계정 이름>.workers.dev/health          # ok
 node scripts/load.mjs 5 wss://noonkkot-chat.<계정 이름>.workers.dev https://<Vercel 프로젝트>.vercel.app
 ```
 
-프론트를 이 주소로 로컬에서 붙여 볼 수도 있습니다(이때는 `http://localhost:3000`이 ALLOWED_ORIGINS에 있어야 함).
+프론트를 이 주소로 로컬에서 붙여 보려면 배포된 Worker의 ALLOWED_ORIGINS에 `http://localhost:3000`이 있어야 합니다(지금 설정에는 없음. 필요할 때만 잠깐 더해 다시 배포).
 
 ```bash
 NEXT_PUBLIC_CHAT_WS_URL=wss://noonkkot-chat.<계정 이름>.workers.dev npm run dev
