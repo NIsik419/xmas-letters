@@ -174,3 +174,8 @@ RELEASE_CHECKLIST.md 출시 체크리스트
 - 3D 마을 위 전체 채팅. 서버는 `workers/chat`(Cloudflare Workers + Durable Objects)에 따로 있고, 프론트는 `NEXT_PUBLIC_CHAT_WS_URL`(예: `wss://chat.example.com`)이 있을 때만 채팅 버튼을 보여 줍니다.
 - 로컬: `cd workers/chat && npm install && npm run dev` 뒤 루트에서 `NEXT_PUBLIC_CHAT_WS_URL=ws://localhost:8787 npm run dev`.
 - 배포 순서와 무료 플랜 한도는 `CHAT_DEPLOY.md`.
+
+## 연말 모드(12/26~1/31, 한국 시간)
+
+- 12/26~31 "연말 소원 마을", 1월 "새해 첫 소원"으로 첫 화면 문구가 자동으로 바뀝니다. 미리 보기: `/?date=2026-12-31`, `/world?date=2026-12-31T23:50`.
+- 소원등: 마을에서 "소원등 띄우기"(또는 `/world?wish=1`), 받은 링크는 `/lantern/…`. 문안은 `CONTENT_KIT.md` 10장.

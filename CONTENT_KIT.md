@@ -177,3 +177,94 @@
 - [ ] 배경음은 저작권 확인된 것만
 - [ ] 다른 사람의 트리·카드 링크는 본인 허락을 받고 화면에 노출
 - [ ] 실제 가게 이름·가격은 KOIN 지도와 연결되기 전까지 언급하지 않기
+
+---
+
+## 10. 연말 모드 게시 문안 (12/26 ~ 1/1)
+
+12/26부터 눈꽃우체국은 "연말 소원 마을", 1/1에는 "새해 첫 소원" 화면으로 바뀝니다(한국 시간 기준, 자동).
+주제는 나라별 참여, 연말 소원, 새해 카운트다운, 광장 채팅 오픈 예고 네 가지예요.
+
+> 자리표시자: `{{SITE_URL}}`(배포 주소), `{{KOIN_HANDLE}}`, `{{KOIN_COMMUNITY_LINK}}`. 실제 가게 정보·KOIN 링크·참여자 수는 넣지 않았어요.
+> 소원등 바로가기는 `{{SITE_URL}}/world?wish=1`(마을이 열리면서 소원등 창이 뜸), 받은 사람은 `/lantern/...` 링크를 열면 그 소원등이 먼저 떠올라요.
+> 서버가 없어 "전체 소원 개수"나 "나라 순위" 같은 숫자는 없어요. 문안에도 숫자를 지어 넣지 마세요.
+> 광장 채팅은 Cloudflare 배포 전까지 화면에 안 보여요. 그래서 오픈 날짜를 박지 않고 "곧"으로만 예고합니다. 배포한 날 아래 "채팅 오픈" 문안을 쓰세요.
+
+| 날짜 | 시간 | 채널 | 주제 |
+|---|---|---|---|
+| 12/26 (토) | 11:00 | 스레드 | 연말 소원 마을 오픈 |
+| 12/26 | 20:00 | 인스타 피드 + 스토리 | 소원등 띄우는 장면 |
+| 12/27 (일) | 14:00 | 스레드 | 나라별 참여("어느 나라에서 왔나요?") |
+| 12/28 (월) | 19:00 | 스토리 | 받은 소원등 링크 장면 |
+| 12/29 (화) | 12:00 | 스레드 | 광장 채팅 오픈 예고 |
+| 12/30 (수) | 20:00 | 인스타 피드 + 스토리 | 올해 마지막 소원 포스터 |
+| 12/31 (목) | 12:00 / 21:00 / 23:30 | 스레드 · 스토리 | 새해 카운트다운 |
+| 1/1 (금) | 00:10 / 11:00 | 스토리 · 스레드 · 인스타 | 새해 첫 소원 |
+
+### 12/26 (토) 연말 소원 마을 오픈
+
+- **Threads KO**: 크리스마스는 끝났지만 마을은 계속 불을 켜 둬요. 오늘부터 눈꽃우체국은 "연말 소원 마을"이에요. 올해 마지막 소원 하나를 등불에 담아 하늘로 띄워 보세요. {{SITE_URL}}/world?wish=1
+- **Threads EN**: Christmas is over, but the village keeps its lights on. From today Snowflake Post is the Year-End Wish Village. Put your last wish of 2026 in a lantern and let it rise. {{SITE_URL}}/world?wish=1
+- **인스타 캡션**: 크리스마스 다음 날, 마을이 "연말 소원 마을"로 바뀌었어요 🏮 올해 마지막 소원은 뭐예요? 댓글로 한 단어만 남겨 주세요. / The village is now the Year-End Wish Village 🏮 What's your last wish of the year? One word in the comments. #눈꽃우체국 #SnowflakePost #연말 #YearEnd
+- **스토리**: (마을에서 소원등이 떠오르는 화면 녹화) "올해 마지막 소원, 하늘로 🏮" + 링크 스티커 `{{SITE_URL}}/world?wish=1`
+
+### 12/26 (토) 20:00 인스타 피드 + 스토리
+
+- **캡션 KO**: 60자 안에 담은 소원이 마을 하늘로 떠올라요. 띄운 소원등은 내 기기에만 남고, 링크로 보내면 받은 사람 마을에도 떠올라요.
+- **캡션 EN**: Your wish, 60 characters or less, rising over the snowy village. It stays on your device, and when you send the link, it rises in your friend's village too.
+- **스토리**: 소원등 포스터(1080x1920) 그대로 + "링크 받으면 내 소원등이 떠올라요" 문구 + 질문 스티커 "올해 마지막 소원은?"
+
+### 12/27 (일) 나라별 참여
+
+- **Threads KO**: 서울에서 연말을 보내는 분들, 어느 나라에서 왔나요? 🌍 소원등을 띄울 때 나라를 고르면 그 나라 색 등불이 떠올라요. 댓글에 나라를 남겨 주세요.
+- **Threads EN**: Spending the end of the year in Seoul? Where are you from? 🌍 Pick your country when you light a wish lantern and it glows in your flag's color. Drop your country below.
+- **인스타 캡션**: 한국 🇰🇷, 베트남 🇻🇳, 미국 🇺🇸 … 등불 색이 다 달라요. 내 나라 색 등불 띄우러 가기 → 프로필 링크 / Every country, a different lantern color. Light yours via the link in bio.
+- **스토리**: 투표 스티커 "어느 나라에서 왔나요?"(선택지 4개는 직접 고르기) + 링크 스티커
+
+### 12/28 (월) 받은 소원등
+
+- **스토리 KO**: "친구가 보낸 소원등 링크를 열면 그 등불이 먼저 떠올라요. 나도 하나 띄워서 답장하기 🏮" (받은 소원등 카드가 뜨는 화면 녹화)
+- **스토리 EN**: "Open a friend's lantern link and theirs rises first. Light one back 🏮"
+- **Threads KO/EN(선택)**: 소원등은 링크로 주고받는 연말 카드예요. 받은 등불 옆에 내 등불을 띄워 보세요. / Wish lanterns are year-end cards you send as links. Light yours next to theirs.
+
+### 12/29 (화) 광장 채팅 오픈 예고
+
+- **Threads KO**: 마을에 들어온 사람들끼리 바로 말 걸 수 있는 "광장 채팅"을 준비하고 있어요. 로그인 없이 닉네임과 나라만 고르면 돼요. 곧 열리면 여기서 먼저 알려 드릴게요.
+- **Threads EN**: We're getting a Plaza Chat ready, so everyone walking the village can say hi right away. No sign-in, just a nickname and your country. We'll post here first when it opens.
+- **인스타 캡션**: 마을 광장에서 처음 만난 사람과 "메리 크리스마스" 대신 "해피 뉴 이어" 해 볼까요? 광장 채팅, 곧 열려요. / Plaza Chat is coming soon to the village.
+- **채팅 오픈한 날 쓸 문안**: 광장 채팅이 열렸어요! 마을 오른쪽 위 "광장 채팅"을 누르고 닉네임과 나라를 고르면 바로 이야기할 수 있어요. 링크·전화번호·욕설은 보낼 수 없어요. / Plaza Chat is open! Tap "Plaza chat" at the top right of the village, pick a nickname and your country, and say hi. No links, phone numbers or swearing.
+
+### 12/30 (수) 올해 마지막 소원 포스터
+
+- **캡션 KO**: 올해의 마지막 소원을 스토리 포스터로 남겼어요. 내 소원등을 띄우고 "스토리 포스터"를 누르면 마을 화면과 소원이 담긴 9:16 포스터가 만들어져요.
+- **캡션 EN**: Saved my last wish of the year as a story poster. Light a lantern, tap "Story poster", and you get a 9:16 poster with the village and your wish.
+- **스토리**: 내 포스터 + 링크 스티커(소원등 링크 또는 `{{SITE_URL}}/world?wish=1`)
+- 댓글 유도: "내년에 꼭 이루고 싶은 것 하나, 댓글로 🏮" / "One thing you want to make happen next year 🏮"
+
+### 12/31 (목) 새해 카운트다운
+
+- **12:00 Threads KO**: 2026년 마지막 날이에요. 마을 트리 앞 팻말에 새해까지 남은 시간이 떠 있어요. 오늘 밤 6시부터는 마을 하늘에 등불 축제가 열려요. {{SITE_URL}}/world
+- **12:00 Threads EN**: Last day of 2026. The sign by the village tree counts down to the new year, and from 6 PM KST tonight the sky fills with lanterns. {{SITE_URL}}/world
+- **21:00 스토리**: 트리 앞 카운트다운 팻말 화면 + "새해까지 3시간 🏮" + 링크 스티커
+- **23:30 Threads KO**: 서울은 2027년까지 30분. 소원 하나, 등불 하나. 지금 띄우면 자정에 하늘에 떠 있어요. / **EN**: 30 minutes to 2027 in Seoul. One wish, one lantern. Light it now and it'll be up there at midnight.
+
+### 1/1 (금) 새해 첫 소원
+
+- **00:10 스토리 KO**: "새해 복 많이 받으세요 🎆 2027년 첫 소원, 등불에 담아 보내요" + 링크 스티커 `{{SITE_URL}}/world?wish=1`
+- **00:10 스토리 EN**: "Happy New Year 🎆 Send your first wish of 2027 up in a lantern"
+- **11:00 Threads KO**: 오늘 눈꽃우체국은 "새해 첫 소원" 마을이에요. 첫 소원을 등불로 띄우고 링크로 보내면, 받은 사람 마을 하늘에도 떠올라요.
+- **11:00 Threads EN**: Today Snowflake Post is the First Wish of the New Year village. Light your first wish and send the link, and it rises over your friend's village too.
+- **인스타 캡션**: 2027년 첫 소원은 뭐예요? 🏮 댓글로 한 단어, 또는 소원등 링크로 보내 주세요. 새해 복 많이 받으세요! / What's your first wish of 2027? 🏮 One word below, or send it as a lantern link. Happy New Year! #새해 #HappyNewYear #눈꽃우체국 #SnowflakePost
+
+### 연말 모드 댓글 유도 문구
+
+- "올해 마지막 소원을 한 단어로 🏮" / "Your last wish of the year, in one word 🏮"
+- "어느 나라에서 왔나요? 나라 색 등불 띄워 주세요 🌍" / "Where are you from? Light a lantern in your flag's color 🌍"
+- "받은 소원등에 답장으로 하나 띄워 보세요" / "Got a lantern? Light one back"
+- "새해까지 남은 시간, 같이 세요 ⏳" / "Count down to the new year with us ⏳"
+
+### 촬영 메모
+
+- 날짜별 화면을 미리 찍으려면 주소에 `?date=2026-12-31`(그날 밤 9시로 보임) 또는 `?date=2026-12-31T23:50`을 붙이세요. 실제 방문자에게는 안내하지 않는 개발용 기능이에요.
+- 소원등 영상은 `/world?wish=1`에서 소원을 적고 "하늘로 띄우기"를 누른 뒤 5~6초 녹화하면 카메라가 하늘을 올려다보며 떠오르는 장면이 담겨요.
+- 다른 사람이 보낸 소원등 링크를 화면에 노출할 때는 그 사람 허락을 받으세요.
