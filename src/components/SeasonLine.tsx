@@ -19,7 +19,7 @@ export default function SeasonLine({ compact = false }: { compact?: boolean }) {
           {t.season.countdown(cd)}
         </p>
       )}
-      {season === "newyear" && <p className="text-xs text-cream/85">{t.season.newYearNote}</p>}
+      {season === "newyear" && <p className="rounded-full bg-night-950/60 px-3 py-1 text-xs text-cream/85">{t.season.newYearNote}</p>}
       <Link
         href="/world?wish=1"
         className="pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#ffb45c]/50 bg-night-950/70 px-4 text-sm font-semibold text-[#ffd59a]"
