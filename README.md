@@ -168,3 +168,9 @@ RELEASE_CHECKLIST.md 출시 체크리스트
 
 - 나라별 국기 오너먼트 트리와 나라 순위(`/tree/new?seoul=1`), 답례 트리 순환, 12개 언어 카드 템플릿(`/card/new?seoul=1`), 9:16 스토리 포스터, 서울 스팟 스탬프 퀘스트와 배지(`/seoul/quest`, `/badge/…`), 타입 테스트(`/seoul/type`), 새해 소원 등불(`/seoul/lantern`, 마을 축제는 12/31 18시 KST 자동 또는 `/world?newyear=1`).
 - KOIN 링크는 `src/config/koin.ts`에서 채웁니다. 홍보 자료는 `CONTENT_KIT.md`.
+
+## 광장 채팅(선택, Cloudflare)
+
+- 3D 마을 위 전체 채팅. 서버는 `workers/chat`(Cloudflare Workers + Durable Objects)에 따로 있고, 프론트는 `NEXT_PUBLIC_CHAT_WS_URL`(예: `wss://chat.example.com`)이 있을 때만 채팅 버튼을 보여 줍니다.
+- 로컬: `cd workers/chat && npm install && npm run dev` 뒤 루트에서 `NEXT_PUBLIC_CHAT_WS_URL=ws://localhost:8787 npm run dev`.
+- 배포 순서와 무료 플랜 한도는 `CHAT_DEPLOY.md`.

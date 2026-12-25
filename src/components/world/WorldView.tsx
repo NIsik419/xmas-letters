@@ -11,6 +11,7 @@ import FirstVisitGuide from "./FirstVisitGuide";
 import InteractPrompt from "./InteractPrompt";
 import Joystick from "./Joystick";
 import PhotoOverlay from "./PhotoOverlay";
+import WorldChat from "./WorldChat";
 import WorldLoading from "./WorldLoading";
 import { WORLD_SHOPS } from "@/config/shops";
 import { useI18n } from "@/i18n/client";
@@ -445,6 +446,9 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
           </div>
         </>
       )}
+
+      {/* 광장 채팅: 채팅 서버 주소가 없으면 그리지 않음. 사진 모드에서는 숨기되 연결은 유지 */}
+      <WorldChat hidden={photo} />
 
       {photo && (
         <PhotoOverlay
