@@ -265,6 +265,49 @@ await step("서울 타입 테스트와 배지 링크", async () => {
   await p.waitForSelector("text=Seoul spots 2/6");
 });
 
+await step("연말 모드: ?date=로 첫 화면 문구 전환(12/25 크리스마스, 12/31 연말 소원 마을, 1/1 새해 첫 소원)", async () => {
+  const p = await page();
+  await p.goto(base + "/?3d=0&lang=ko&date=2026-12-25");
+  if (await p.$("[data-season-title]")) throw new Error("12/25에 연말 문구가 보임");
+  await p.waitForSelector("text=올해 크리스마스는");
+  await p.goto(base + "/?3d=0&date=2026-12-31");
+  await p.waitForSelector("[data-season-title] >> text=연말 소원 마을");
+  await p.waitForSelector("[data-newyear-countdown] >> text=2027년까지 3시간 0분");
+  await p.goto(base + "/?3d=0&date=2027-01-01");
+  await p.waitForSelector("[data-season-title] >> text=새해 첫 소원");
+});
+
+await step("소원등: 금칙어 거절 → 띄우기 → 링크로 받은 쪽에서 먼저 떠오름 → 포스터 1080x1920, 채팅 버튼은 숨김", async () => {
+  const p = await page({ acceptDownloads: true });
+  await p.addInitScript(() => localStorage.setItem("noonkkot:world:guide:v1", "1"));
+  await p.goto(base + "/world?wish=1&date=2026-12-31&q=1");
+  await p.waitForSelector("#lantern-wish", { timeout: 40000 });
+  if (await p.$("[data-chat-button]")) throw new Error("채팅 주소 없이 채팅 버튼이 보임");
+  await p.fill("#lantern-wish", "씨발 올해");
+  await p.selectOption("#lantern-country", "KR");
+  await p.click("[data-lantern-launch]");
+  await p.waitForSelector("[data-lantern-error='banned']");
+  await p.fill("#lantern-wish", "가족 모두 건강하기");
+  await p.click("[data-lantern-launch]");
+  const card = await p.waitForSelector("[data-lantern-card='mine']");
+  const link = await card.getAttribute("data-lantern-link");
+  if (!link?.startsWith("/lantern/")) throw new Error("소원등 링크 없음");
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("noonkkot:lanterns:v1") || "[]").length);
+  if (saved !== 1) throw new Error(`이 기기 저장 ${saved}개`);
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 30000 }), p.click("[data-lantern-poster]")]);
+  const stream = await dl.createReadStream();
+  const chunks = [];
+  for await (const c of stream) chunks.push(c);
+  const png = Buffer.concat(chunks);
+  if (png.readUInt32BE(16) !== 1080 || png.readUInt32BE(20) !== 1920) throw new Error(`포스터 크기 ${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
+  const q = await page();
+  await q.addInitScript(() => localStorage.setItem("noonkkot:world:guide:v1", "1"));
+  await q.goto(base + link + "?q=1");
+  await q.waitForSelector("[data-lantern-card='incoming'] >> text=가족 모두 건강하기", { timeout: 40000 });
+  await q.click("[data-lantern-myturn]");
+  await q.waitForSelector("[data-lantern-note]");
+});
+
 await browser.close();
 if (errors.length) {
   failed++;

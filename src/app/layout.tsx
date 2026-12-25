@@ -3,6 +3,8 @@ import "./globals.css";
 import Snow from "@/components/Snow";
 import Sky from "@/components/Sky";
 import { LangProvider } from "@/i18n/client";
+import { SeasonProvider } from "@/components/SeasonProvider";
+import { getSeasonInfo } from "@/lib/seasonServer";
 import { getDict } from "@/i18n/server";
 import { siteUrl } from "@/lib/site";
 
@@ -34,6 +36,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { lang, t } = await getDict();
+  const { season, offset } = await getSeasonInfo();
   return (
     <html lang={lang}>
       <body className="antialiased">
@@ -46,9 +49,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Sky />
         <Snow />
         <LangProvider lang={lang}>
+          <SeasonProvider season={season} offset={offset}>
           <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pb-[env(safe-area-inset-bottom)]">
             {children}
           </div>
+          </SeasonProvider>
         </LangProvider>
       </body>
     </html>

@@ -386,3 +386,117 @@ export async function shareOrDownload(blob: Blob, filename: string, title: strin
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
   return "saved";
 }
+
+/** 사진을 비율을 지키며 꽉 채울 때 잘라 쓸 원본 영역(가운데 기준) */
+export function coverRect(srcW: number, srcH: number, dstW: number, dstH: number): { sx: number; sy: number; sw: number; sh: number } {
+  const s = Math.max(dstW / srcW, dstH / srcH);
+  const sw = dstW / s;
+  const sh = dstH / s;
+  return { sx: (srcW - sw) / 2, sy: (srcH - sh) / 2, sw, sh };
+}
+
+export type WishPosterInput = {
+  /** 3D 마을 화면(캡처). 없으면 밤하늘 배경 */
+  image?: CanvasImageSource & { width: number; height: number };
+  kicker: string;
+  title: string;
+  wish: string;
+  country?: string;
+  countryLabel?: string;
+  cta: string;
+  brand: string;
+};
+
+/**
+ * 연말 모드 소원등 포스터(1080x1920): 마을 화면을 꽉 채우고, 위에는 제목, 아래에는 소원 카드와 서비스 이름.
+ * 배포 주소는 넣지 않습니다(링크는 공유할 때 함께 보냄).
+ */
+export async function drawWishPoster(input: WishPosterInput): Promise<Blob> {
+  const W = STORY.width;
+  const H = STORY.height;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  if (input.image && input.image.width > 0 && input.image.height > 0) {
+    const r = coverRect(input.image.width, input.image.height, W, H);
+    g.drawImage(input.image, r.sx, r.sy, r.sw, r.sh, 0, 0, W, H);
+  } else {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0b1229");
+    bg.addColorStop(1, "#2b3570");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    skyline(g, W, 1440);
+  }
+  // 글자가 잘 읽히도록 위·아래 어둡게
+  const top = g.createLinearGradient(0, 0, 0, 720);
+  top.addColorStop(0, "rgba(8,12,30,0.92)");
+  top.addColorStop(0.62, "rgba(8,12,30,0.7)");
+  top.addColorStop(1, "rgba(8,12,30,0)");
+  g.fillStyle = top;
+  g.fillRect(0, 0, W, 720);
+  const bot = g.createLinearGradient(0, 1050, 0, H);
+  bot.addColorStop(0, "rgba(8,12,30,0)");
+  bot.addColorStop(0.35, "rgba(8,12,30,0.78)");
+  bot.addColorStop(1, "rgba(8,12,30,0.95)");
+  g.fillStyle = bot;
+  g.fillRect(0, 1050, W, H - 1050);
+
+  g.textAlign = "center";
+  g.fillStyle = "#ffcf70";
+  g.font = `700 30px ${FONT}`;
+  if ("letterSpacing" in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "6px";
+  g.fillText(input.kicker, W / 2, 320);
+  if ("letterSpacing" in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+  g.fillStyle = "#fff6e5";
+  g.font = `800 76px ${FONT}`;
+  let y = 420;
+  for (const line of wrap(g, input.title, W - 160).slice(0, 2)) {
+    g.fillText(line, W / 2, y);
+    y += 90;
+  }
+
+  // 소원 카드
+  g.font = `600 46px ${FONT}`;
+  const lines = wrap(g, `“${input.wish}”`, W - 260).slice(0, 3);
+  const cardH = 150 + lines.length * 62;
+  const cardY = 1250 - cardH / 2;
+  g.fillStyle = "rgba(11,18,41,0.82)";
+  roundRect(g, 90, cardY, W - 180, cardH, 36);
+  g.fill();
+  g.strokeStyle = "rgba(255,207,112,0.7)";
+  g.lineWidth = 4;
+  g.stroke();
+  if (input.country) flagBall(g, input.country, W / 2, cardY, 40);
+  g.fillStyle = "#fff6e5";
+  let ly = cardY + 92;
+  for (const line of lines) {
+    g.fillText(line, W / 2, ly + 20);
+    ly += 62;
+  }
+  if (input.countryLabel) {
+    g.font = `500 30px ${FONT}`;
+    g.fillStyle = "rgba(255,246,229,0.7)";
+    g.fillText(input.countryLabel, W / 2, cardY + cardH - 30);
+  }
+
+  const by = brandBaseline(H);
+  g.fillStyle = "rgba(255,246,229,0.92)";
+  g.font = `600 36px ${FONT}`;
+  g.fillText(input.cta, W / 2, by - 60);
+  g.fillStyle = "#ffe7b0";
+  g.font = `700 40px ${FONT}`;
+  g.fillText(`✦ ${input.brand}`, W / 2, by);
+  return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob failed"))), "image/png"));
+}
+
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}

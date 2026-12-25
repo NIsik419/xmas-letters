@@ -5,10 +5,14 @@ import HeroArt from "@/components/HeroArt";
 import Lights from "@/components/Lights";
 import ChristmasCountdown from "@/components/ChristmasCountdown";
 import { getDict } from "@/i18n/server";
+import SeasonLine from "@/components/SeasonLine";
+import { getSeasonInfo } from "@/lib/seasonServer";
 
 export default async function ClassicLanding() {
   const { t } = await getDict();
+  const { season } = await getSeasonInfo();
   const title = t.landing.titleB(t.site.name);
+  const yearEnd = season !== "christmas";
   return (
     <>
       <Lights />
@@ -16,16 +20,25 @@ export default async function ClassicLanding() {
       <main id="main" className="flex flex-1 flex-col px-5 pb-10">
         <section className="fade-up pt-4 text-center">
           <p className="mx-auto inline-block rounded-full border border-glow/30 bg-glow/10 px-3 py-1 text-xs font-medium text-glow-soft">
-            {t.landing.badge}
+            {yearEnd ? t.season[season].badge : t.landing.badge}
           </p>
-          <h1 className="mt-4 font-serif text-[2.1rem] font-bold leading-tight tracking-tight text-cream">
-            {t.landing.titleA}
-            <br />
-            {title.pre}
-            <span className="text-glow">{title.name}</span>
-            {title.post}
-          </h1>
-          <p className="mx-auto mt-3 max-w-[20rem] text-[15px] leading-relaxed text-cream/75">{t.landing.intro}</p>
+          {yearEnd ? (
+            <h1 className="mt-4 font-serif text-[2.1rem] font-bold leading-tight tracking-tight text-cream" data-season-title>
+              {t.season[season].kicker}
+              <br />
+              <span className="text-glow">{t.site.name}</span>
+            </h1>
+          ) : (
+            <h1 className="mt-4 font-serif text-[2.1rem] font-bold leading-tight tracking-tight text-cream">
+              {t.landing.titleA}
+              <br />
+              {title.pre}
+              <span className="text-glow">{title.name}</span>
+              {title.post}
+            </h1>
+          )}
+          <p className="mx-auto mt-3 max-w-[20rem] text-[15px] leading-relaxed text-cream/75">{yearEnd ? t.season[season].tagline : t.landing.intro}</p>
+          <SeasonLine />
         </section>
 
         <div className="mt-6 px-2">
@@ -41,12 +54,14 @@ export default async function ClassicLanding() {
           </Link>
         </nav>
 
-        <section aria-labelledby="countdown-title" className="panel mt-8 text-center">
-          <h2 id="countdown-title" className="mb-3 text-sm font-medium text-cream/70">
-            {t.landing.countdown}
-          </h2>
-          <ChristmasCountdown />
-        </section>
+        {!yearEnd && (
+          <section aria-labelledby="countdown-title" className="panel mt-8 text-center">
+            <h2 id="countdown-title" className="mb-3 text-sm font-medium text-cream/70">
+              {t.landing.countdown}
+            </h2>
+            <ChristmasCountdown />
+          </section>
+        )}
 
         <section aria-labelledby="how-title" className="mt-8">
           <h2 id="how-title" className="mb-3 text-base font-bold text-glow-soft">

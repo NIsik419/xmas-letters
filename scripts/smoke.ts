@@ -4,6 +4,7 @@
  */
 import { encodeCard } from "../src/lib/card";
 import { encodeTree } from "../src/lib/tree";
+import { encodeLantern } from "../src/lib/lantern";
 
 const base = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 let failed = 0;
@@ -93,6 +94,12 @@ async function main() {
   await check("서울 스탬프 퀘스트", "/seoul/quest", (h, r) => (r.status === 200 && h.includes("서울 스탬프 퀘스트") ? null : `status ${r.status}`));
   await check("서울 타입 결과", "/seoul/type/river?l=en", (h, r) => (r.status === 200 && h.includes("Han River Blanket Picnicker") ? null : `status ${r.status}`));
   await check("새해 소원 등불", "/seoul/lantern", (h, r) => (r.status === 200 && h.includes("새해 소원 등불") ? null : `status ${r.status}`));
+  const lantern = encodeLantern({ wish: "Speak better Korean in 2027", country: "US", name: "Alex", lang: "en" });
+  await check("받은 소원등 미리보기", `/lantern/${lantern}`, (h, r) => (r.status === 200 && head(h).includes("Alex&#x27;s wish lantern") && head(h).includes("og:image") ? null : `status ${r.status} 또는 og 없음`), KAKAO);
+  await check("손상된 소원등 링크", "/lantern/1zz", (h) => (h.includes("링크가 손상됐어요") || h.includes("내용을 읽을 수 없어요") ? null : "오류 화면 아님"));
+  await check("연말 모드 12/31 미리보기", "/?3d=0&lang=ko&date=2026-12-31", (h) => (h.includes("연말 소원 마을") && !h.includes("올해 크리스마스는") ? null : "연말 문구 아님"));
+  await check("연말 모드 1/1 미리보기", "/?3d=0&lang=ko&date=2027-01-01", (h) => (h.includes("새해 첫 소원") ? null : "새해 문구 아님"));
+  await check("연말 모드 12/25 미리보기", "/?3d=0&lang=ko&date=2026-12-25", (h) => (h.includes("올해 크리스마스는") && !h.includes("연말 소원 마을") ? null : "크리스마스 문구 아님"));
   await check("404", "/no-such-page", (h, r) => (r.status === 404 && h.includes("길을 잃었어요") ? null : `status ${r.status}`));
 
   console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");

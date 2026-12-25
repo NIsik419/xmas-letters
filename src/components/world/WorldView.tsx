@@ -12,6 +12,9 @@ import InteractPrompt from "./InteractPrompt";
 import Joystick from "./Joystick";
 import PhotoOverlay from "./PhotoOverlay";
 import WorldChat from "./WorldChat";
+import WorldWishes from "./WorldWishes";
+import { useSeason } from "../SeasonProvider";
+import type { WishLantern } from "@/lib/lantern";
 import WorldLoading from "./WorldLoading";
 import { WORLD_SHOPS } from "@/config/shops";
 import { useI18n } from "@/i18n/client";
@@ -73,8 +76,9 @@ type SheetKind = { kind: "shop"; id: string } | { kind: "post" } | { kind: "tree
 type PhotoPreview = { blob: Blob; url: string };
 const FLAKES_TOTAL = 24;
 
-export default function WorldView({ onFail }: { onFail: () => void }) {
+export default function WorldView({ onFail, incoming }: { onFail: () => void; incoming?: WishLantern | null }) {
   const { t, lang } = useI18n();
+  const { nowMs } = useSeason();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fadeRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<WorldController | null>(null);
@@ -150,6 +154,7 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
         stampsDone: saved.stamps,
         collected: saved.flakes,
         wishes: wishCount(),
+        now: nowMs(),
         fadeEl: fadeRef.current,
         onProgress: (pct) => setLoadPct(pct),
         onIntroDone: () => {
@@ -446,6 +451,9 @@ export default function WorldView({ onFail }: { onFail: () => void }) {
           </div>
         </>
       )}
+
+      {/* 연말 모드 소원등(받은 소원등, 띄우기, 트리 옆 카운트다운) */}
+      <WorldWishes ctrl={ctrlRef} ready={ready} incoming={incoming} hidden={photo} onToast={setToast} />
 
       {/* 광장 채팅: 채팅 서버 주소가 없으면 그리지 않음. 사진 모드에서는 숨기되 연결은 유지 */}
       <WorldChat hidden={photo} />

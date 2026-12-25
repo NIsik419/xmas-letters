@@ -18,6 +18,7 @@ import { buildBakeryInterior, buildPostInterior, clampInRoom, type Room } from "
 import {
   BOUNDARY, BUILDINGS, buildColliders, collectiblePositions, doorPoint, INTERACTABLES, rand, SANTA_SPOT, SLEIGH, SPAWN, STAMPS,
   TRAIN_R, WALK_LOOPS, type Interactable,
+  TREE,
 } from "./layout";
 import { Particles } from "./particles";
 import { isNewYearWindow } from "@/lib/seoul/newYear";
@@ -46,6 +47,8 @@ export type WorldOptions = {
   collected: number[];
   /** 지난번에 빈 소원 수(광장에서 등불로 띄움) */
   wishes: number;
+  /** 지금 시각(ms). ?date= 미리보기를 쓰면 그 시각. 없으면 실제 시각 */
+  now?: number;
   fadeEl?: HTMLElement | null;
   onProgress?: (pct: number) => void;
   onIntroDone?: () => void;
@@ -73,6 +76,8 @@ export type WorldState = {
   collected: number;
   speed: number;
   ready: boolean;
+  /** 처음 카메라가 마을로 내려오는 연출이 끝났는지 */
+  introDone: boolean;
   /** 한 프레임의 장면 갱신(렌더 제외)에 든 평균 시간(ms) */
   updateMs: number;
   /** 그리기 호출 수·삼각형 수(마지막 프레임) */
@@ -88,8 +93,17 @@ export type WorldController = {
   interact: () => void;
   setPhotoMode: (on: boolean) => void;
   setPose: (p: Pose) => void;
-  capture: () => Promise<Blob>;
+  /** plain: 서비스 이름·캡션과 소원등 글자 팻말 없이(연말 포스터 바탕용) */
+  capture: (plain?: boolean) => Promise<Blob>;
   launchLantern: () => void;
+  /** 소원등(연말 모드): 글자 팻말이 달린 등불을 띄움. hover 높이에 머묾 */
+  launchWish: (w: { label: string; color: string; ahead?: number }) => void;
+  /** 이 기기에서 띄운 소원등을 하늘에 남겨 둠(색만) */
+  setSavedWishes: (colors: string[]) => void;
+  /** 트리 옆 작은 팻말(카운트다운 등). null이면 숨김 */
+  setSign: (text: string | null) => void;
+  /** 잠시 하늘 쪽으로 카메라를 올림 */
+  lookUp: (seconds: number) => void;
   setOrnaments: (ids: OrnamentType[]) => void;
   fireworks: () => void;
   teleport: (x: number, z: number, yaw?: number) => void;
@@ -568,7 +582,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     lanternList.push({ p: p.clone(), t: 0, seed: Math.random() * 10 });
   }
   // 새해 등불 축제(M4): 한국 시간 12/31 18시~1/1, 또는 ?newyear=1
-  const newYear = isNewYearWindow(new Date()) || /[?&]newyear=1(&|$)/.test(window.location.search);
+  const newYear = isNewYearWindow(new Date(opts.now ?? Date.now())) || /[?&]newyear=1(&|$)/.test(window.location.search);
   let festivalT = 0;
   if (newYear) {
     for (let i = 0; i < 24; i++) {
@@ -580,6 +594,101 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   for (let i = 0; i < Math.min(6, opts.wishes); i++) {
     const a = (i / 6) * Math.PI * 2;
     launchLanternAt(new THREE.Vector3(Math.sin(a) * 7, 3 + i * 3.5, Math.cos(a) * 7));
+  }
+
+  // ---------- 소원등(연말 모드) ----------
+  // 글자 팻말이 달린 큰 등불. 띄운 것은 hover 높이에서 천천히 흔들리며 머묾.
+  type WishLamp = { g: THREE.Group; label: THREE.Sprite | null; t: number; seed: number; hover: number; rise: boolean };
+  const wishLamps: WishLamp[] = [];
+  const savedLamps: WishLamp[] = [];
+  const wishBodyGeo = track(new THREE.CylinderGeometry(0.42, 0.3, 0.8, 10));
+  const wishTopGeo = track(new THREE.CylinderGeometry(0.3, 0.42, 0.08, 10));
+  function makeLamp(color: string, label: string | null): WishLamp {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(wishBodyGeo, track(new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color("#ffb45c"), 0.45), toneMapped: false })));
+    g.add(body);
+    const top = new THREE.Mesh(wishTopGeo, track(new THREE.MeshBasicMaterial({ color: "#7a4a1c" })));
+    top.position.y = 0.42;
+    g.add(top);
+    const halo = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: glowTex, color: "#ffc27a", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+    halo.scale.setScalar(3.2);
+    g.add(halo);
+    let sp: THREE.Sprite | null = null;
+    if (label) {
+      const lt = labelTexture(label, "rgba(11,18,41,0.82)", "#fff6e5");
+      track(lt.texture);
+      sp = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: lt.texture, transparent: true, depthWrite: false })));
+      const h = 0.5;
+      sp.scale.set(Math.min(7, h * lt.aspect), Math.min(7, h * lt.aspect) / lt.aspect, 1);
+      sp.position.y = 1.05;
+      g.add(sp);
+    }
+    outdoor.add(g);
+    return { g, label: sp, t: 0, seed: Math.random() * 10, hover: 0, rise: true };
+  }
+  function launchWish(w: { label: string; color: string; ahead?: number }) {
+    if (wishLamps.length >= 6) {
+      const old = wishLamps.shift()!;
+      outdoor.remove(old.g);
+    }
+    const lamp = makeLamp(w.color, w.label.slice(0, 40));
+    const ahead = w.ahead ?? 4;
+    lamp.g.position.set(pos.x + Math.sin(facing) * ahead, 1.4, pos.z + Math.cos(facing) * ahead);
+    lamp.hover = 7.5 + wishLamps.length * 1.6;
+    wishLamps.push(lamp);
+  }
+  function setSavedWishes(colors: string[]) {
+    for (const l of savedLamps) outdoor.remove(l.g);
+    savedLamps.length = 0;
+    colors.slice(0, 24).forEach((c, i) => {
+      const lamp = makeLamp(c, null);
+      const a = i * 2.39996; // 해바라기 배치
+      const d = 6 + Math.sqrt(i) * 3.2;
+      lamp.g.position.set(TREE.x + Math.sin(a) * d, 13 + (i % 5) * 2.4, TREE.z + Math.cos(a) * d);
+      lamp.rise = false;
+      lamp.hover = lamp.g.position.y;
+      savedLamps.push(lamp);
+    });
+  }
+  function updateWishLamps(dt: number) {
+    for (const l of wishLamps) {
+      l.t += dt;
+      const y = l.g.position.y;
+      if (l.rise) {
+        // 처음엔 빠르게, hover 높이에 가까워지면 느리게
+        l.g.position.y = y + Math.max(0.15, (l.hover - y) * 0.6) * dt;
+        if (l.g.position.y >= l.hover - 0.05) l.rise = false;
+      } else {
+        l.g.position.y = l.hover + Math.sin(now * 0.8 + l.seed) * 0.25;
+      }
+      l.g.position.x += Math.sin(now * 0.4 + l.seed) * dt * 0.12;
+      l.g.rotation.y += dt * 0.3;
+    }
+    for (const l of savedLamps) {
+      l.g.position.y = l.hover + Math.sin(now * 0.6 + l.seed) * 0.35;
+      l.g.rotation.y += dt * 0.2;
+    }
+  }
+  let skyLook = 0;
+
+  // ---------- 트리 옆 작은 팻말(카운트다운) ----------
+  let sign: THREE.Sprite | null = null;
+  let signText = "";
+  function setSign(text: string | null) {
+    if ((text ?? "") === signText) return;
+    signText = text ?? "";
+    if (sign) {
+      outdoor.remove(sign);
+      sign.material.map?.dispose();
+      sign.material.dispose();
+      sign = null;
+    }
+    if (!text) return;
+    const lt = labelTexture(text, "#14304a", "#fff6e5");
+    sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt.texture, transparent: true }));
+    sign.scale.set(0.42 * lt.aspect, 0.42, 1);
+    sign.position.set(TREE.x, 3.3, TREE.z + 4.2);
+    outdoor.add(sign);
   }
 
   // ---------- 하늘 썰매(이벤트) ----------
@@ -1204,6 +1313,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     lanterns.count = lanternList.length;
     lanterns.instanceMatrix.needsUpdate = true;
     (lanternHaloGeo.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+    updateWishLamps(dt);
     // 새해 등불 축제: 광장 둘레에서 등불이 계속 떠오름
     if (newYear && area === "out") {
       festivalT -= dt;
@@ -1278,7 +1388,8 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   function updateCamera(dt: number) {
     const k = 1 - Math.exp(-dt * 10);
     cam.yaw = angleLerp(cam.yaw, camTarget.yaw, k);
-    cam.pitch += (camTarget.pitch - cam.pitch) * k;
+    if (skyLook > 0) skyLook -= dt;
+    cam.pitch += ((skyLook > 0 ? -0.04 : camTarget.pitch) - cam.pitch) * k;
     cam.dist += (camTarget.dist - cam.dist) * k;
     const target = new THREE.Vector3(pos.x, area === "out" ? 1.7 : 1.5, pos.z);
     lookAt.lerp(target, 1 - Math.exp(-dt * 8));
@@ -1345,11 +1456,12 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
   }
 
   // ---------- 사진 ----------
-  async function capture(): Promise<Blob> {
+  async function capture(plain = false): Promise<Blob> {
     const prevAspect = camera.aspect;
     const prevFov = camera.fov;
     const prevRatio = renderer.getPixelRatio();
     const hidden = [marker, ring, ...npcs.map((n) => n.bubble).filter(Boolean)] as THREE.Object3D[];
+    if (plain) hidden.push(...(wishLamps.map((l) => l.label).filter(Boolean) as THREE.Object3D[]), ...(sign ? [sign] : []));
     const vis = hidden.map((o) => o.visible);
     hidden.forEach((o) => (o.visible = false));
     renderer.setPixelRatio(1);
@@ -1369,6 +1481,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     camera.aspect = prevAspect;
     camera.fov = prevFov;
     resize();
+    if (plain) return await new Promise<Blob>((res, rej) => out.toBlob((b) => (b ? res(b) : rej(new Error("toBlob failed"))), "image/png"));
     const grad = g.createLinearGradient(0, STORY.height * 0.62, 0, STORY.height);
     grad.addColorStop(0, "rgba(7,11,29,0)");
     grad.addColorStop(1, "rgba(7,11,29,0.55)");
@@ -1438,6 +1551,12 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     setPose: (p) => (pose = p),
     capture,
     launchLantern: () => launchLanternAt(new THREE.Vector3(pos.x + Math.sin(facing) * 0.8, 2.2, pos.z + Math.cos(facing) * 0.8)),
+    launchWish,
+    setSavedWishes,
+    setSign: (text) => setSign(text),
+    lookUp: (seconds) => {
+      skyLook = Math.max(0, seconds);
+    },
     setOrnaments,
     fireworks: () => {
       fireworks(1);
@@ -1472,6 +1591,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       collected: got.size,
       speed: moveSpeed,
       ready: readySent && introT >= 1,
+      introDone: introT >= 1,
       updateMs,
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
