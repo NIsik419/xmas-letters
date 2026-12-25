@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare Worker는 자기 폴더의 설정으로 검사
+    "workers/**",
   ]),
 ]);
 

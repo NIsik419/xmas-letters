@@ -1,0 +1,17 @@
+{
+  // 눈꽃우체국 광장 채팅 Worker. 배포 순서는 레포 루트의 CHAT_DEPLOY.md를 보세요.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "noonkkot-chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+  },
+  // 무료 플랜은 SQLite 저장소를 쓰는 Durable Object만 됩니다.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
+  "vars": {
+    // 채팅에 붙을 수 있는 프론트 주소(쉼표로 구분). 배포할 때 Vercel 주소와 회사 도메인으로 바꾸세요.
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:3100,http://localhost:3200"
+  }
+  // ADMIN_TOKEN은 여기 적지 말고 `npx wrangler secret put ADMIN_TOKEN`으로만 넣습니다.
+}

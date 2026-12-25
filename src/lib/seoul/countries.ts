@@ -79,7 +79,7 @@ export function rankCountries(codes: Array<string | undefined>): Array<{ code: s
 const MY_COUNTRY = "noonkkot:my-country";
 export function getMyCountry(): string | undefined {
   try {
-    const v = window.localStorage.getItem(MY_COUNTRY) ?? undefined;
+    const v = globalThis.localStorage.getItem(MY_COUNTRY) ?? undefined;
     return isCountry(v) ? v : undefined;
   } catch {
     return undefined;
@@ -87,7 +87,7 @@ export function getMyCountry(): string | undefined {
 }
 export function setMyCountry(code: string) {
   try {
-    if (isCountry(code)) window.localStorage.setItem(MY_COUNTRY, code);
+    if (isCountry(code)) globalThis.localStorage.setItem(MY_COUNTRY, code);
   } catch {
     // 저장이 막힌 브라우저는 무시
   }
