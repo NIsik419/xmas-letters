@@ -125,3 +125,24 @@ describe("채팅 연결", () => {
     c.stop();
   });
 });
+
+describe("다시 붙기 타이머", () => {
+  it("기본 타이머는 다른 객체에서 불러도 동작한다(브라우저 Illegal invocation 방지)", () => {
+    const orig = globalThis.setTimeout;
+    const strict = function (this: unknown, fn: () => void, ms?: number) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return orig(fn, ms);
+    };
+    globalThis.setTimeout = strict as unknown as typeof setTimeout;
+    try {
+      FakeWS.all = [];
+      const c = new ChatClient("ws://x/rooms/plaza/ws", null, {}, FakeWS as never);
+      c.start();
+      FakeWS.all[0].drop();
+      expect(c.status).toBe("reconnecting");
+      c.stop();
+    } finally {
+      globalThis.setTimeout = orig;
+    }
+  });
+});

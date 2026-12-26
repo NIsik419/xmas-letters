@@ -58,7 +58,11 @@ export class ChatClient {
     private profile: ChatProfile | null,
     private readonly ev: ChatEvents,
     private readonly WS: WSCtor = (globalThis as unknown as { WebSocket: WSCtor }).WebSocket,
-    private readonly timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout },
+    // 브라우저의 setTimeout은 window가 아닌 객체에서 부르면 Illegal invocation이 나므로 감싸서 둠
+    private readonly timers: { set: typeof setTimeout; clear: typeof clearTimeout } = {
+      set: ((fn: () => void, ms?: number) => setTimeout(fn, ms)) as typeof setTimeout,
+      clear: ((id?: ReturnType<typeof setTimeout>) => clearTimeout(id)) as typeof clearTimeout,
+    },
   ) {}
 
   get status(): ChatStatus {

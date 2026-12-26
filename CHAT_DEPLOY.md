@@ -120,12 +120,13 @@ Cloudflare 문서 기준(2026년 12월 확인). 하루 한도는 **매일 오전
 - 메시지는 하루 약 10만 개까지(SQLite 쓰기 한도가 먼저 닿음).
 - 입장(연결)은 하루 약 10만 번까지. 끊겼다 다시 붙는 것도 1번씩 셉니다.
 - 접속 유지를 위해 브라우저가 40초마다 핑을 보냅니다. Cloudflare가 런타임에서 바로 답해 방을 깨우지 않지만, 받은 메시지로 세어지면 200명이 8시간 있을 때 하루 약 7,000건이 더해집니다(`src/lib/chat/client.ts`의 `PING_MS`로 조절).
+- 마을 아바타: 채팅에 입장한 사람이 걷는 동안 위치를 보냅니다(서 있으면 보내지 않음). 들어오는 메시지 20개가 요청 1건이라, 50명 이하일 때 계속 걷는 한 사람이 시간당 약 1,440건입니다. 무료 플랜 하루 10만 건이면 계속 걷기 약 69시간 분량입니다. 사람이 많아지면 보내는 간격이 자동으로 늘어 한 사람당 건수가 줄어듭니다(`src/lib/chat/protocol.ts`의 `posIntervalMs`). 입장하지 않고 보기만 하는 사람은 몇 초에 한 번만 보냅니다. 급하면 `src/lib/chat/config.ts`의 `PRESENCE_ENABLED`를 false로 바꿔 아바타만 끌 수 있습니다(채팅은 그대로).
 
 한도에 닿으면:
 - Worker 요청 한도: 새 연결이 Cloudflare 1027 오류로 거절됩니다. 화면에서는 채팅이 "다시 연결하는 중…"으로 머물고(최대 30초 간격으로 재시도), **마을·카드·트리·편지는 그대로 동작**합니다.
 - Durable Object 한도: 채팅방 작업이 오류로 실패할 수 있어 메시지 전송·입장이 안 됩니다. SQLite 읽기·쓰기 한도를 넘기면 그날은 방이 아예 시작되지 않습니다.
 - 다음 날 오전 9시(한국 시간)에 저절로 풀립니다. 그 전에 풀려면 Workers Paid(월 5달러부터)로 올리면 됩니다(결제는 계정 주인이 직접).
 
-부하 테스트 결과(로컬 wrangler dev, 방 하나): PROGRESS.md의 "광장 채팅" 항목을 보세요.
+부하 테스트 결과(로컬 wrangler dev, 방 하나): PROGRESS.md의 "광장 채팅"과 "마을 아바타 동기화" 항목을 보세요. 아바타 부하 테스트: `cd workers/chat && node scripts/presence-load.mjs 200 20 ws://127.0.0.1:8787 http://localhost:3000`
 
 참고 문서: [Durable Objects 요금](https://developers.cloudflare.com/durable-objects/platform/pricing/), [Durable Objects 한도](https://developers.cloudflare.com/durable-objects/platform/limits/), [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/)
