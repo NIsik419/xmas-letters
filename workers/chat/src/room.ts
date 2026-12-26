@@ -22,6 +22,8 @@ type Attachment = {
   /** 마지막으로 받아들인 위치(없으면 마을에 안 보임) */
   p?: PosState;
   pr: PosRate;
+  /** 연달아 순간이동으로 버린 횟수(정상 위치가 오면 0) */
+  tp?: number;
 };
 
 /** 같은 IP에서 여러 이름으로 몰아 보내는 것을 막는 느슨한 상한(통신사 공유 IP를 생각해 넉넉히) */
@@ -34,6 +36,9 @@ async function hashId(clientId: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", enc.encode(`noonkkot:${clientId}`));
   return [...new Uint8Array(buf)].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** 순간이동으로 연달아 이만큼 버리면 새 자리로 다시 나타나게 함(위치는 초당 8번쯤 오므로 1초 남짓) */
+const TELEPORT_RESYNC = 8;
 
 function sid(): string {
   return [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -241,13 +246,28 @@ export class ChatRoom extends DurableObject<Env> {
     const att = ws.deserializeAttachment() as Attachment;
     if (!att.joined) return; // 입장 전 위치는 조용히 버림(오류 프레임을 보내면 초당 10번 되돌아감)
     const now = Date.now();
-    const r = checkPos(f, att.p, att.pr, now, { bound: WORLD_BOUND, perSec: POS_PER_SEC, maxSpeed: MAX_SPEED, slack: MOVE_SLACK });
+    const opts = { bound: WORLD_BOUND, perSec: POS_PER_SEC, maxSpeed: MAX_SPEED, slack: MOVE_SLACK };
+    let r = checkPos(f, att.p, att.pr, now, opts);
+    let prev = att.p;
+    if (!r.ok && r.reason === "teleport") {
+      // 한 번 튄 좌표는 버리지만, 같은 사람이 계속 새 자리에서 보내면(지도 이동 등) TELEPORT_RESYNC번째에 새 자리로 다시 나타나게 함
+      const tp = (att.tp ?? 0) + 1;
+      if (tp < TELEPORT_RESYNC) {
+        ws.serializeAttachment({ ...att, pr: r.rate, tp });
+        return;
+      }
+      r = checkPos(f, undefined, att.pr, now, opts);
+      if (r.ok && prev && !prev.in) {
+        this.pending.delete(att.sid);
+        this.broadcast({ type: "pleave", sid: att.sid }, ws);
+      }
+      prev = undefined;
+    }
     if (!r.ok) {
       if (r.rate !== att.pr) ws.serializeAttachment({ ...att, pr: r.rate });
       return;
     }
-    const prev = att.p;
-    ws.serializeAttachment({ ...att, p: r.p, pr: r.rate });
+    ws.serializeAttachment({ ...att, p: r.p, pr: r.rate, tp: 0 });
     const p = r.p;
     if (p.in) {
       // 건물 안으로 들어가면 다른 사람에게는 숨김

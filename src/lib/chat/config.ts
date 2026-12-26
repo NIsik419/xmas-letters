@@ -13,3 +13,14 @@ export function chatRoomUrl(base: string, room: string = DEFAULT_ROOM): string {
   if (!base || !ROOM_ID_RE.test(room)) return "";
   return `${base}/rooms/${room}/ws`;
 }
+
+/**
+ * 마을 아바타 동기화 스위치. 채팅 서버 주소가 있을 때만 켜지고, 문제가 생기면 이 값을 false로 바꾸면
+ * 채팅은 그대로 두고 아바타만 끕니다. 주소 끝에 ?presence=0을 붙여도 그 화면에서만 꺼짐(점검용).
+ */
+export const PRESENCE_ENABLED = true;
+
+export function presenceOn(search: string = typeof location === "undefined" ? "" : location.search): boolean {
+  if (!PRESENCE_ENABLED) return false;
+  return new URLSearchParams(search).get("presence") !== "0";
+}

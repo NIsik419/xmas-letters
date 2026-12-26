@@ -1,11 +1,17 @@
-import { PING, type ChatMessage, type ErrorCode, type ServerFrame } from "./protocol";
+import { PING, type ChatMessage, type ErrorCode, type Move, type MoveState, type Person, type ServerFrame } from "./protocol";
 import type { ChatProfile } from "./profile";
 
-export type ChatStatus = "connecting" | "open" | "reconnecting" | "rejected" | "stopped";
+/** open은 채팅에 입장한 상태, watching은 입장 없이 마을의 다른 사람만 보는 상태 */
+export type ChatStatus = "connecting" | "open" | "watching" | "reconnecting" | "rejected" | "stopped";
 
 export type ChatEvents = {
   status?: (s: ChatStatus) => void;
-  welcome?: (you: { uid: string; nick: string; country: string }, history: ChatMessage[], online: number) => void;
+  welcome?: (you: { uid: string; sid: string; nick: string; country: string }, history: ChatMessage[], online: number) => void;
+  /** 마을 사람 목록 전체(입장·보기 시작·다시 연결할 때마다). me는 내 연결 ID */
+  people?: (me: string, people: Person[]) => void;
+  pjoin?: (p: Person) => void;
+  pleave?: (sid: string) => void;
+  moves?: (l: Move[]) => void;
   message?: (m: ChatMessage) => void;
   presence?: (online: number) => void;
   remove?: (id: string) => void;
@@ -49,7 +55,7 @@ export class ChatClient {
 
   constructor(
     private readonly url: string,
-    private profile: ChatProfile,
+    private profile: ChatProfile | null,
     private readonly ev: ChatEvents,
     private readonly WS: WSCtor = (globalThis as unknown as { WebSocket: WSCtor }).WebSocket,
     private readonly timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout },
@@ -87,14 +93,25 @@ export class ChatClient {
     this.open();
   }
 
-  /** 이름이나 나라를 바꿔 다시 입장 */
+  /** 이름이나 나라를 바꿔 다시 입장(보기만 하던 연결이면 그 연결로 입장) */
   rejoin(profile: ChatProfile): void {
     this.profile = profile;
-    if (this.state === "open" && this.ws) this.send({ type: "join", ...profile });
+    if ((this.state === "open" || this.state === "watching") && this.ws) this.send({ type: "join", ...profile });
     else {
       this.stop();
       this.start();
     }
+  }
+
+  /** 내 위치 보내기(입장한 상태에서만) */
+  pos(x: number, z: number, yaw: number, m: MoveState, inside: boolean): boolean {
+    if (this.state !== "open" || !this.ws) return false;
+    return this.send(inside ? { type: "pos", x, z, yaw, m, in: true } : { type: "pos", x, z, yaw, m });
+  }
+
+  /** 마을에서 내 아바타 빼기 */
+  leave(): void {
+    if (this.state === "open") this.send({ type: "leave" });
   }
 
   say(text: string): boolean {
@@ -136,7 +153,7 @@ export class ChatClient {
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws !== ws) return;
-      this.send({ type: "join", ...this.profile });
+      this.send(this.profile ? { type: "join", ...this.profile } : { type: "watch" });
     };
     ws.onmessage = (e) => {
       if (this.ws !== ws || typeof e.data !== "string") return;
@@ -178,6 +195,23 @@ export class ChatClient {
         this.setStatus("open");
         if (!this.pingTimer) this.pingTimer = setInterval(() => this.ws?.send(PING), PING_MS);
         this.ev.welcome?.(f.you, f.history, f.online);
+        this.ev.people?.(f.you.sid, f.people ?? []);
+        break;
+      case "hello":
+        this.attempt = 0;
+        this.setStatus("watching");
+        if (!this.pingTimer) this.pingTimer = setInterval(() => this.ws?.send(PING), PING_MS);
+        this.ev.presence?.(f.online);
+        this.ev.people?.(f.sid, f.people);
+        break;
+      case "pjoin":
+        this.ev.pjoin?.(f.p);
+        break;
+      case "pleave":
+        this.ev.pleave?.(f.sid);
+        break;
+      case "moves":
+        this.ev.moves?.(f.l);
         break;
       case "msg":
         this.ev.message?.(f.m);

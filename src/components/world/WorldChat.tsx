@@ -4,8 +4,9 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState, type Form
 import FlagFill from "../FlagFill";
 import CountrySelect from "../seoul/CountrySelect";
 import { useI18n } from "@/i18n/client";
-import { ChatClient, type ChatStatus } from "@/lib/chat/client";
-import { chatBaseUrl, chatRoomUrl } from "@/lib/chat/config";
+import type { ChatStatus } from "@/lib/chat/client";
+import { acquireHub, releaseHub, type ChatHub } from "@/lib/chat/hub";
+import { chatBaseUrl, chatRoomUrl, presenceOn } from "@/lib/chat/config";
 import { loadProfile, saveProfile, type ChatProfile } from "@/lib/chat/profile";
 import type { ChatMessage, ErrorCode } from "@/lib/chat/protocol";
 import { HISTORY_MAX, MESSAGE_MAX, charLength, checkMessage, checkNick, normalizeText } from "@/lib/chat/rules";
@@ -85,7 +86,8 @@ function ChatInner({ url, hidden }: { url: string; hidden: boolean }) {
   const [text, setText] = useState("");
   const [err, setErr] = useState<{ code: ErrorCode; until: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const clientRef = useRef<ChatClient | null>(null);
+  const hubRef = useRef<ChatHub | null>(null);
+  const joinedRef = useRef(false);
   const openRef = useRef(open);
   const meRef = useRef(me);
   const listRef = useRef<HTMLDivElement>(null);
@@ -112,54 +114,62 @@ function ChatInner({ url, hidden }: { url: string; hidden: boolean }) {
     clientIdRef.current = p.clientId;
   }, []);
 
-  const connect = useCallback(
-    (p: ChatProfile) => {
-      if (clientRef.current) {
-        clientRef.current.rejoin(p);
-        return;
-      }
-      const c = new ChatClient(url, p, {
-        status: setStatus,
-        welcome: (you, history, n) => {
-          setMe(you.uid);
-          setMessages(history);
-          setOnline(n);
-          setErr(null);
-        },
-        message: (m) => {
-          setMessages((prev) => [...prev.slice(-(HISTORY_MAX - 1)), m]);
-          if (!openRef.current && m.uid !== meRef.current) setUnread((u) => Math.min(99, u + 1));
-        },
-        presence: setOnline,
-        remove: (id) => setMessages((prev) => prev.filter((m) => m.id !== id)),
-        clear: () => setMessages([]),
-        error: (code, retryIn) => {
-          setErr({ code, until: Date.now() + (retryIn ?? 2500) });
-          if (code.startsWith("nick_") || code === "bad_country") {
-            setEditing(true);
-          }
-        },
-      });
-      clientRef.current = c;
-      c.start();
-    },
-    [url],
-  );
-
-  // 페이지를 떠나면 연결 닫기, 네트워크가 돌아오면 바로 다시 붙기
+  // 마을과 함께 쓰는 연결(아바타 동기화가 먼저 '보기'로 열어 둘 수 있음). 채팅 이벤트는 입장한 뒤에만 반영
   useEffect(() => {
-    const onOnline = () => clientRef.current?.retryNow();
+    const hub = acquireHub(url);
+    hubRef.current = hub;
+    const off = hub.on({
+      status: (s) => {
+        if (joinedRef.current) setStatus(s === "watching" ? "connecting" : s);
+      },
+      welcome: (you, history, n) => {
+        setMe(you.uid);
+        setMessages(history);
+        setOnline(n);
+        setErr(null);
+      },
+      message: (m) => {
+        if (!joinedRef.current) return;
+        setMessages((prev) => [...prev.slice(-(HISTORY_MAX - 1)), m]);
+        if (!openRef.current && m.uid !== meRef.current) setUnread((u) => Math.min(99, u + 1));
+      },
+      presence: (n) => {
+        if (joinedRef.current) setOnline(n);
+      },
+      remove: (id) => setMessages((prev) => prev.filter((m) => m.id !== id)),
+      clear: () => setMessages([]),
+      error: (code, retryIn) => {
+        if (!joinedRef.current) return;
+        setErr({ code, until: Date.now() + (retryIn ?? 2500) });
+        if (code.startsWith("nick_") || code === "bad_country") {
+          setEditing(true);
+        }
+      },
+    });
+    const onOnline = () => hub.client.retryNow();
     window.addEventListener("online", onOnline);
     return () => {
       window.removeEventListener("online", onOnline);
-      clientRef.current?.stop();
-      clientRef.current = null;
+      off();
+      joinedRef.current = false;
+      hubRef.current = null;
+      releaseHub(hub);
     };
+  }, [url]);
+
+  const connect = useCallback((p: ChatProfile) => {
+    const hub = hubRef.current;
+    if (!hub) return;
+    if (!joinedRef.current) {
+      joinedRef.current = true;
+      setStatus(hub.status === "open" ? "open" : "connecting");
+    }
+    hub.join(p);
   }, []);
 
   // 저장된 이름이 있으면 처음 열 때 바로 입장
   useEffect(() => {
-    if (open && profile && !clientRef.current && !editing) connect(profile);
+    if (open && profile && !joinedRef.current && !editing) connect(profile);
   }, [open, profile, editing, connect]);
 
   // 새 메시지가 오면 맨 아래로
@@ -218,7 +228,7 @@ function ChatInner({ url, hidden }: { url: string; hidden: boolean }) {
       return;
     }
     if (waiting) return;
-    if (clientRef.current?.say(v)) {
+    if (hubRef.current?.client.say(v)) {
       setText("");
       setErr(null);
     }
@@ -304,6 +314,7 @@ function ChatInner({ url, hidden }: { url: string; hidden: boolean }) {
               <div>
                 <p className="text-sm font-bold">{t.chat.joinTitle}</p>
                 <p className="mt-1 text-xs leading-relaxed text-cream/60">{t.chat.joinDesc}</p>
+                {presenceOn() && <p className="mt-1 text-xs leading-relaxed text-cream/60">{t.chat.joinAvatar}</p>}
               </div>
               <div>
                 <label htmlFor="chat-nick" className="field-label">

@@ -28,6 +28,7 @@ import {
 } from "./props";
 import { bloomOn, SNOW_MAX, WORLD_MAX_LEVEL, WORLD_QUALITY } from "./quality";
 import { bubbleTexture } from "./textures";
+import { createRemotes, type Remotes } from "./remote";
 
 export type Pose = "none" | "wave" | "cheer" | "peace" | "sit";
 export type Area = "out" | "post" | "bakery";
@@ -107,6 +108,8 @@ export type WorldController = {
   setOrnaments: (ids: OrnamentType[]) => void;
   fireworks: () => void;
   teleport: (x: number, z: number, yaw?: number) => void;
+  /** 같은 마을에 들어온 다른 사람들(채팅 서버가 있을 때만 채워짐) */
+  remote: Pick<Remotes, "setAll" | "add" | "remove" | "moves" | "say" | "clear" | "stats" | "drawn">;
   /** 카메라 각도(사진·테스트용) */
   setView: (yaw: number, pitch: number, dist: number) => void;
   state: () => WorldState;
@@ -163,6 +166,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
 
   const outdoor = new THREE.Group();
   scene.add(outdoor);
+  const remotes = createRemotes(outdoor);
 
   // ---------- 하늘·달·별 ----------
   {
@@ -1430,6 +1434,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     updateCollect();
     updateAmbient(dt);
     updateCamera(dt);
+    remotes.update(dt, performance.now(), camera, pos, governor.level, area === "out");
     updateMs += (performance.now() - t0 - updateMs) * 0.05;
     if (useBloom && composer && area === "out") composer.render();
     else renderer.render(scene, camera);
@@ -1460,7 +1465,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     const prevAspect = camera.aspect;
     const prevFov = camera.fov;
     const prevRatio = renderer.getPixelRatio();
-    const hidden = [marker, ring, ...npcs.map((n) => n.bubble).filter(Boolean)] as THREE.Object3D[];
+    const hidden = [marker, ring, ...npcs.map((n) => n.bubble).filter(Boolean), ...remotes.overlays()] as THREE.Object3D[];
     if (plain) hidden.push(...(wishLamps.map((l) => l.label).filter(Boolean) as THREE.Object3D[]), ...(sign ? [sign] : []));
     const vis = hidden.map((o) => o.visible);
     hidden.forEach((o) => (o.visible = false));
@@ -1507,6 +1512,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
 
   function dispose() {
     disposed = true;
+    remotes.dispose();
     cancelAnimationFrame(raf);
     ro.disconnect();
     timer.dispose();
@@ -1561,6 +1567,16 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
     fireworks: () => {
       fireworks(1);
       paradeT = 0;
+    },
+    remote: {
+      setAll: remotes.setAll,
+      add: remotes.add,
+      remove: remotes.remove,
+      moves: remotes.moves,
+      say: remotes.say,
+      clear: remotes.clear,
+      stats: remotes.stats,
+      drawn: remotes.drawn,
     },
     teleport: (x, z, yaw) => {
       pos.set(x, 0, z);

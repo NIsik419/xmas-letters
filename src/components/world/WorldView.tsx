@@ -12,6 +12,7 @@ import InteractPrompt from "./InteractPrompt";
 import Joystick from "./Joystick";
 import PhotoOverlay from "./PhotoOverlay";
 import WorldChat from "./WorldChat";
+import WorldPresence from "./WorldPresence";
 import WorldWishes from "./WorldWishes";
 import { useSeason } from "../SeasonProvider";
 import type { WishLantern } from "@/lib/lantern";
@@ -456,6 +457,7 @@ export default function WorldView({ onFail, incoming }: { onFail: () => void; in
       <WorldWishes ctrl={ctrlRef} ready={ready} incoming={incoming} hidden={photo} onToast={setToast} />
 
       {/* 광장 채팅: 채팅 서버 주소가 없으면 그리지 않음. 사진 모드에서는 숨기되 연결은 유지 */}
+      <WorldPresence ctrl={ctrlRef} ready={ready} hidden={photo} />
       <WorldChat hidden={photo} />
 
       {photo && (

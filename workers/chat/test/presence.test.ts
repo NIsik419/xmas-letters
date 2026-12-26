@@ -71,7 +71,7 @@ describe("아바타 동기화", () => {
     a.send(pos(0, 0)); // 바로 30m
     await sleep(300);
     expect(movesOf(b.frames, sa)).toEqual([]);
-    a.send(pos(0.5, 29.5)); // 정상 걸음은 통과
+    a.send(pos(0.5, 29.5)); // 정상 걸음은 통과(튄 좌표 하나는 버리고 원래 자리에서 계속)
     expect(movesOf([await b.next((f) => f.type === "moves")], sa)[0].slice(0, 3)).toEqual([sa, 0.5, 29.5]);
     // 건물 안: 다른 사람에게는 사라짐, 나오는 문 위치는 멀어도 받아 줌
     a.send(pos(0.5, 29.5, { in: true }));
@@ -79,6 +79,23 @@ describe("아바타 동기화", () => {
     await sleep(150);
     a.send(pos(-20, 10));
     expect(await b.next((f) => f.type === "pjoin")).toMatchObject({ p: { sid: sa, x: -20, z: 10 } });
+    a.close();
+    b.close();
+  });
+
+  it("계속 새 자리에서 보내면(지도 이동) 1초쯤 뒤 그 자리로 다시 나타난다", async () => {
+    const { a, b, sa } = await two();
+    a.send(pos(0, 30));
+    await b.next((f) => f.type === "pjoin");
+    for (let i = 0; i < 7; i++) {
+      a.send(pos(-30, -30));
+      await sleep(110);
+    }
+    expect(b.frames.filter((f) => f.type === "pleave")).toEqual([]);
+    expect(movesOf(b.frames, sa)).toEqual([]);
+    a.send(pos(-30, -30));
+    expect(await b.next((f) => f.type === "pleave")).toEqual({ type: "pleave", sid: sa });
+    expect(await b.next((f) => f.type === "pjoin")).toMatchObject({ p: { sid: sa, x: -30, z: -30 } });
     a.close();
     b.close();
   });
