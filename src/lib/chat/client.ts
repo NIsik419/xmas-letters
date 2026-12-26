@@ -52,6 +52,8 @@ export class ChatClient {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private stopped = true;
   private state: ChatStatus = "stopped";
+  /** 서버가 아바타 동기화를 아는지(입장 응답에 people이 있으면). 예전 서버에는 위치를 보내지 않음 */
+  private presence = false;
 
   constructor(
     private readonly url: string,
@@ -109,7 +111,7 @@ export class ChatClient {
 
   /** 내 위치 보내기(입장한 상태에서만) */
   pos(x: number, z: number, yaw: number, m: MoveState, inside: boolean): boolean {
-    if (this.state !== "open" || !this.ws) return false;
+    if (this.state !== "open" || !this.ws || !this.presence) return false;
     return this.send(inside ? { type: "pos", x, z, yaw, m, in: true } : { type: "pos", x, z, yaw, m });
   }
 
@@ -205,9 +207,11 @@ export class ChatClient {
         this.setStatus("open");
         if (!this.pingTimer) this.pingTimer = setInterval(() => this.ws?.send(PING), PING_MS);
         this.ev.welcome?.(f.you, f.history, f.online);
-        this.ev.people?.(f.you.sid, f.people ?? []);
+        this.presence = Array.isArray(f.people);
+        if (this.presence) this.ev.people?.(f.you.sid, f.people);
         break;
       case "hello":
+        this.presence = true;
         this.attempt = 0;
         this.setStatus("watching");
         if (!this.pingTimer) this.pingTimer = setInterval(() => this.ws?.send(PING), PING_MS);

@@ -62,6 +62,20 @@ describe("마을 아바타 연결", () => {
     expect(hub.release()).toBe(true);
   });
 
+  it("예전 채팅 서버(입장 응답에 people 없음)에는 위치를 보내지 않는다", () => {
+    FakeWS.all = [];
+    const hub = new ChatHub("ws://x/rooms/plaza/ws", FakeWS as never);
+    hub.retain();
+    hub.join({ nick: "Alex", country: "US", clientId: "abcdefgh1234" });
+    const ws = FakeWS.all[0];
+    ws.openUp();
+    ws.recv({ type: "welcome", you: { uid: "u1", nick: "Alex", country: "US" }, history: [], online: 1 });
+    expect(hub.status).toBe("open");
+    expect(hub.client.say("hi")).toBe(true);
+    expect(hub.client.pos(1, 2, 0, 1, false)).toBe(false);
+    hub.release();
+  });
+
   it("주소 끝 ?presence=0이면 아바타만 끈다", () => {
     expect(presenceOn("")).toBe(true);
     expect(presenceOn("?presence=0")).toBe(false);
