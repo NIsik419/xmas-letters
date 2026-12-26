@@ -1,17 +1,27 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
 import { isCountry } from "../../../src/lib/seoul/countries";
-import { MAX_FRAME_CHARS, PING, PONG, type ChatMessage, type ClientFrame, type ErrorCode, type ServerFrame } from "../../../src/lib/chat/protocol";
-import { HISTORY_MAX, checkMessage, checkNick, emptyRate, normalizeText, rateCheck, type RateState } from "../../../src/lib/chat/rules";
+import {
+  MAX_FRAME_CHARS, MAX_SPEED, MOVE_FLUSH_MS, MOVE_SLACK, PING, PONG, POS_PER_SEC, WORLD_BOUND,
+  type ChatMessage, type ClientFrame, type ErrorCode, type Move, type Person, type ServerFrame,
+} from "../../../src/lib/chat/protocol";
+import { HISTORY_MAX, checkMessage, checkNick, checkPos, emptyRate, normalizeText, rateCheck, type PosRate, type PosState, type RateState } from "../../../src/lib/chat/rules";
 
 /** 소켓마다 붙여 두는 정보. 객체가 잠들었다 깨도 serializeAttachment로 남아 있음 */
 type Attachment = {
   joined: boolean;
+  /** 입장 없이 마을의 다른 사람만 보는 연결 */
+  watch: boolean;
+  /** 연결(아바타) ID */
+  sid: string;
   uid: string;
   nick: string;
   country: string;
   ip: string;
   rate: RateState;
+  /** 마지막으로 받아들인 위치(없으면 마을에 안 보임) */
+  p?: PosState;
+  pr: PosRate;
 };
 
 /** 같은 IP에서 여러 이름으로 몰아 보내는 것을 막는 느슨한 상한(통신사 공유 IP를 생각해 넉넉히) */
@@ -23,6 +33,10 @@ const enc = new TextEncoder();
 async function hashId(clientId: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", enc.encode(`noonkkot:${clientId}`));
   return [...new Uint8Array(buf)].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sid(): string {
+  return [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function newId(now: number): string {
@@ -40,6 +54,9 @@ export class ChatRoom extends DurableObject<Env> {
   /** 같은 사람이 탭을 여러 개 열어도 한 사람으로 세는 보내기 기록. 잠들면 비지만 잠드는 건 조용할 때뿐 */
   private rates = new Map<string, RateState>();
   private ipHits = new Map<string, number[]>();
+  /** 모아서 보낼 위치(연결 ID별 마지막 값). MOVE_FLUSH_MS마다 한 번에 방송, 움직임이 없으면 타이머도 없음 */
+  private pending = new Map<string, Move>();
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -56,7 +73,7 @@ export class ChatRoom extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    const att: Attachment = { joined: false, uid: "", nick: "", country: "XX", ip: request.headers.get("x-chat-ip") ?? "", rate: emptyRate() };
+    const att: Attachment = { joined: false, watch: false, sid: sid(), uid: "", nick: "", country: "XX", ip: request.headers.get("x-chat-ip") ?? "", rate: emptyRate(), pr: { win: 0, n: 0 } };
     server.serializeAttachment(att);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -73,6 +90,9 @@ export class ChatRoom extends DurableObject<Env> {
     if (frame.type === "join") return this.onJoin(ws, frame);
     if (frame.type === "say") return this.onSay(ws, frame.text);
     if (frame.type === "ping") return this.send(ws, { type: "pong" });
+    if (frame.type === "pos") return this.onPos(ws, frame);
+    if (frame.type === "watch") return this.onWatch(ws);
+    if (frame.type === "leave") return this.onLeave(ws);
     return this.send(ws, { type: "error", code: "bad_frame" });
   }
 
@@ -82,11 +102,21 @@ export class ChatRoom extends DurableObject<Env> {
     } catch {
       /* 이미 닫힘 */
     }
+    this.dropAvatar(ws);
     this.broadcastPresence(ws);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
+    this.dropAvatar(ws);
     this.broadcastPresence(ws);
+  }
+
+  /** 끊긴 연결의 아바타를 바로 없애고 다른 사람에게 알림 */
+  private dropAvatar(ws: WebSocket): void {
+    const a = ws.deserializeAttachment() as Attachment | null;
+    if (!a?.sid) return;
+    this.pending.delete(a.sid);
+    if (a.p && !a.p.in) this.broadcast({ type: "pleave", sid: a.sid }, ws);
   }
 
   /** 관리자: 메시지 하나 지우기 */
@@ -123,7 +153,7 @@ export class ChatRoom extends DurableObject<Env> {
     const wasJoined = att.joined;
     const next: Attachment = { ...att, joined: true, uid: await hashId(clientId), nick: normalizeText(f.nick), country };
     ws.serializeAttachment(next);
-    this.send(ws, { type: "welcome", you: { uid: next.uid, nick: next.nick, country }, history: this.recent, online: this.online() });
+    this.send(ws, { type: "welcome", you: { uid: next.uid, sid: next.sid, nick: next.nick, country }, history: this.recent, online: this.online(), people: this.people() });
     if (!wasJoined) this.broadcast({ type: "presence", online: this.online() }, ws);
   }
 
@@ -154,7 +184,7 @@ export class ChatRoom extends DurableObject<Env> {
 
     if (att.ip) this.ipHits.set(att.ip, [...(this.ipHits.get(att.ip) ?? []).filter((h) => now - h < IP_WINDOW_MS), now]);
 
-    const m: ChatMessage = { id: newId(now), uid: att.uid, nick: att.nick, country: att.country, text, at: now };
+    const m: ChatMessage = { id: newId(now), uid: att.uid, nick: att.nick, country: att.country, text, at: now, sid: att.sid };
     this.recent.push(m);
     if (this.recent.length > HISTORY_MAX) this.recent.splice(0, this.recent.length - HISTORY_MAX);
     await this.ctx.storage.put("recent", this.recent);
@@ -169,13 +199,88 @@ export class ChatRoom extends DurableObject<Env> {
     });
   }
 
+  /** 방송 받는 연결: 입장한 사람 + 보기만 하는 사람 */
+  private listeners(except?: WebSocket): WebSocket[] {
+    return this.ctx.getWebSockets().filter((s) => {
+      if (s === except || s.readyState !== WebSocket.OPEN) return false;
+      const a = s.deserializeAttachment() as Attachment | null;
+      return !!a && (a.joined || a.watch);
+    });
+  }
+
+  /** 지금 마을에 보이는 사람(입장했고 건물 밖에 위치가 있는 연결) */
+  private people(): Person[] {
+    const out: Person[] = [];
+    for (const s of this.joinedSockets()) {
+      const a = s.deserializeAttachment() as Attachment;
+      if (a.p && !a.p.in) out.push(this.person(a, a.p));
+    }
+    return out;
+  }
+
+  private person(a: Attachment, p: PosState): Person {
+    return { sid: a.sid, uid: a.uid, nick: a.nick, country: a.country, x: p.x, z: p.z, yaw: p.yaw, m: p.m };
+  }
+
+  private onWatch(ws: WebSocket): void {
+    const att = ws.deserializeAttachment() as Attachment;
+    if (!att.watch) ws.serializeAttachment({ ...att, watch: true });
+    this.send(ws, { type: "hello", sid: att.sid, people: this.people(), online: this.online() });
+  }
+
+  private onLeave(ws: WebSocket): void {
+    const att = ws.deserializeAttachment() as Attachment;
+    if (!att.p) return;
+    this.pending.delete(att.sid);
+    const wasVisible = !att.p.in;
+    ws.serializeAttachment({ ...att, p: undefined });
+    if (wasVisible) this.broadcast({ type: "pleave", sid: att.sid }, ws);
+  }
+
+  private onPos(ws: WebSocket, f: Extract<ClientFrame, { type: "pos" }>): void {
+    const att = ws.deserializeAttachment() as Attachment;
+    if (!att.joined) return; // 입장 전 위치는 조용히 버림(오류 프레임을 보내면 초당 10번 되돌아감)
+    const now = Date.now();
+    const r = checkPos(f, att.p, att.pr, now, { bound: WORLD_BOUND, perSec: POS_PER_SEC, maxSpeed: MAX_SPEED, slack: MOVE_SLACK });
+    if (!r.ok) {
+      if (r.rate !== att.pr) ws.serializeAttachment({ ...att, pr: r.rate });
+      return;
+    }
+    const prev = att.p;
+    ws.serializeAttachment({ ...att, p: r.p, pr: r.rate });
+    const p = r.p;
+    if (p.in) {
+      // 건물 안으로 들어가면 다른 사람에게는 숨김
+      if (prev && !prev.in) {
+        this.pending.delete(att.sid);
+        this.broadcast({ type: "pleave", sid: att.sid }, ws);
+      }
+      return;
+    }
+    if (!prev || prev.in) {
+      this.pending.delete(att.sid);
+      this.broadcast({ type: "pjoin", p: this.person(att, p) }, ws);
+      return;
+    }
+    this.pending.set(att.sid, [att.sid, p.x, p.z, p.yaw, p.m]);
+    if (!this.flushTimer) this.flushTimer = setTimeout(() => this.flushMoves(), MOVE_FLUSH_MS);
+  }
+
+  private flushMoves(): void {
+    this.flushTimer = null;
+    if (this.pending.size === 0) return;
+    const l = [...this.pending.values()];
+    this.pending.clear();
+    this.broadcast({ type: "moves", l });
+  }
+
   private online(except?: WebSocket): number {
     return this.joinedSockets(except).length;
   }
 
   private broadcast(frame: ServerFrame, except?: WebSocket): void {
     const msg = JSON.stringify(frame);
-    for (const s of this.joinedSockets(except)) {
+    for (const s of this.listeners(except)) {
       try {
         s.send(msg);
       } catch {

@@ -168,3 +168,39 @@ export function rateCheck(prev: RateState, now: number, text: string): RateResul
   state.lastTextAt = now;
   return { ok: true, state };
 }
+
+/** 위치 기록(서버가 연결마다 둠) */
+export type PosState = { x: number; z: number; yaw: number; m: 0 | 1 | 2; in: boolean; at: number };
+export type PosRate = { win: number; n: number };
+
+export type PosCheck = { ok: true; p: PosState; rate: PosRate } | { ok: false; reason: "bad" | "bounds" | "rate" | "teleport"; rate: PosRate };
+
+/**
+ * 위치 업데이트 검사. 숫자가 아니거나 마을 밖이면 bad/bounds, 1초에 limit번 넘으면 rate,
+ * 직전 위치에서 maxSpeed보다 빠르게 움직였으면 teleport. 처음 위치, 건물 안↔밖 전환은 거리 검사를 하지 않음.
+ */
+export function checkPos(
+  raw: { x: unknown; z: unknown; yaw: unknown; m: unknown; in?: unknown },
+  prev: PosState | undefined,
+  rate: PosRate,
+  now: number,
+  o: { bound: number; perSec: number; maxSpeed: number; slack: number },
+): PosCheck {
+  const { x, z, yaw, m } = raw;
+  if (typeof x !== "number" || typeof z !== "number" || typeof yaw !== "number" || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(yaw)) {
+    return { ok: false, reason: "bad", rate };
+  }
+  if (m !== 0 && m !== 1 && m !== 2) return { ok: false, reason: "bad", rate };
+  if (Math.abs(x) > o.bound || Math.abs(z) > o.bound) return { ok: false, reason: "bounds", rate };
+  const r = now - rate.win >= 1000 ? { win: now, n: 0 } : { ...rate };
+  if (r.n >= o.perSec) return { ok: false, reason: "rate", rate: r };
+  r.n += 1;
+  const inside = raw.in === true;
+  if (prev && !prev.in && !inside) {
+    const dt = Math.min(2, Math.max(0.1, (now - prev.at) / 1000));
+    if (Math.hypot(x - prev.x, z - prev.z) > o.maxSpeed * dt + o.slack) return { ok: false, reason: "teleport", rate: r };
+  }
+  const round = (v: number) => Math.round(v * 100) / 100;
+  const a = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  return { ok: true, p: { x: round(x), z: round(z), yaw: round(a), m, in: inside, at: now }, rate: r };
+}
