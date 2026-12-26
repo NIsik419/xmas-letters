@@ -37,7 +37,9 @@ export type ClientFrame =
   /** 내 위치. in=true면 건물 안이라 다른 사람에게는 숨김 */
   | { type: "pos"; x: number; z: number; yaw: number; m: MoveState; in?: boolean }
   /** 마을에서 내 아바타 빼기(채팅은 그대로) */
-  | { type: "leave" };
+  | { type: "leave" }
+  /** 입장하지 않고 보는 사람이 지금 보는 곳(가까운 사람 위치만 받으려고, 몇 초에 한 번) */
+  | { type: "view"; x: number; z: number };
 
 /** 거절 이유 */
 export type ErrorCode =
@@ -86,6 +88,18 @@ export const POS_PER_SEC = 10;
 export const MAX_SPEED = 12;
 /** 순간이동 판단에 더해 주는 여유 거리(m) */
 export const MOVE_SLACK = 1.5;
+/**
+ * 내 위치를 보내는 간격. 사람이 많을수록 늘려 방 하나(Durable Object 하나)가 받는 양을
+ * 초당 1,000건(Cloudflare가 객체 하나에 권하는 상한) 아래로 유지. 받는 쪽 보간 지연도 이에 맞춰 늘어남
+ */
+export function posIntervalMs(online: number): number {
+  if (online <= 50) return 125;
+  if (online <= 100) return 200;
+  if (online <= 160) return 300;
+  if (online <= 220) return 400;
+  return online <= 300 ? 600 : 800;
+}
+
 /** 서버가 위치를 모아 보내는 간격 */
 export const MOVE_FLUSH_MS = 100;
 

@@ -3,6 +3,7 @@
 import { Component, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/i18n/client";
 import { acquireHub, releaseHub } from "@/lib/chat/hub";
+import { posIntervalMs } from "@/lib/chat/protocol";
 import { chatBaseUrl, chatRoomUrl, presenceOn } from "@/lib/chat/config";
 import type { WorldController } from "@/lib/world/engine";
 import { moveState } from "@/lib/world/remoteInterp";
@@ -18,8 +19,10 @@ class Boundary extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
-/** 위치 보내는 간격(서버 제한 초당 10번 안쪽) */
-const SEND_MS = 125;
+/** 보낼지 살펴보는 간격. 실제로 보내는 간격은 접속자 수에 따라 posIntervalMs(125~400ms) */
+const TICK_MS = 60;
+/** 입장하지 않은 사람이 '어디를 보는지' 알리는 간격(가까운 사람 위치만 받기 위해) */
+const VIEW_MS = 2500;
 
 /**
  * 같은 마을에 있는 다른 사람들을 3D 마을에 띄우고, 채팅에 입장했으면 내 위치를 보냅니다.
@@ -52,8 +55,11 @@ function PresenceInner({ url, ctrl, ready, hidden }: { url: string; ctrl: RefObj
       started.current = true;
       const hub = acquireHub(url);
       let me = "";
+      let online = 1;
+      let lastSent = 0;
+      let lastView: { x: number; z: number; at: number } | null = null;
       let last: { x: number; z: number; yaw: number; m: number; in: boolean } | null = null;
-      const refreshCount = () => setCount(c.remote.stats().total);
+      const refreshCount = () => setCount(c.remote.size());
       const off = hub.on({
         status: (s) => {
           const ok = s === "open" || s === "watching";
@@ -63,11 +69,18 @@ function PresenceInner({ url, ctrl, ready, hidden }: { url: string; ctrl: RefObj
             setCount(0);
           }
         },
+        presence: (n) => {
+          online = n;
+        },
+        welcome: (_you, _h, n) => {
+          online = n;
+        },
         people: (sid, list) => {
           me = sid;
+          lastView = null;
           last = null; // 다시 입장·연결하면 내 위치를 처음부터 다시 보냄
           c.remote.setAll(sid, list);
-          setCount(list.filter((p) => p.sid !== sid).length);
+          refreshCount();
         },
         pjoin: (p) => {
           if (p.sid === me) return;
@@ -86,7 +99,15 @@ function PresenceInner({ url, ctrl, ready, hidden }: { url: string; ctrl: RefObj
       setLive(hub.status === "open" || hub.status === "watching");
       hub.watch();
       const timer = window.setInterval(() => {
-        if (hub.status !== "open") return;
+        const t = performance.now();
+        if (hub.status === "watching") {
+          const st = c.state();
+          if (!lastView || (t - lastView.at > VIEW_MS && Math.hypot(st.x - lastView.x, st.z - lastView.z) > 3)) {
+            if (hub.client.view(Math.round(st.x), Math.round(st.z))) lastView = { x: st.x, z: st.z, at: t };
+          }
+          return;
+        }
+        if (hub.status !== "open" || t - lastSent < posIntervalMs(online) - 5) return;
         const st = c.state();
         const now = { x: st.x, z: st.z, yaw: st.yaw, m: moveState(st.speed), in: st.area !== "out" };
         const changed =
@@ -96,8 +117,11 @@ function PresenceInner({ url, ctrl, ready, hidden }: { url: string; ctrl: RefObj
           Math.hypot(now.x - last.x, now.z - last.z) > 0.04 ||
           Math.abs(Math.atan2(Math.sin(now.yaw - last.yaw), Math.cos(now.yaw - last.yaw))) > 0.05;
         if (!changed) return;
-        if (hub.client.pos(Math.round(now.x * 100) / 100, Math.round(now.z * 100) / 100, Math.round(now.yaw * 100) / 100, now.m, now.in)) last = now;
-      }, SEND_MS);
+        if (hub.client.pos(Math.round(now.x * 100) / 100, Math.round(now.z * 100) / 100, Math.round(now.yaw * 100) / 100, now.m, now.in)) {
+          last = now;
+          lastSent = t;
+        }
+      }, TICK_MS);
       cleanup = () => {
         window.clearInterval(timer);
         off();

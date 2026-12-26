@@ -6,6 +6,11 @@ export type Sample = { t: number; x: number; z: number; yaw: number; m: number }
 
 /** 보간 지연. 위치가 초당 8번쯤 오므로 두 표본 이상을 늘 잡을 만큼 */
 export const INTERP_DELAY = 220;
+/** 위치가 오는 평균 간격에 맞춘 보간 지연(표본 두 개 이상을 늘 잡도록) */
+export function interpDelay(gapMs: number): number {
+  return Math.min(760, Math.max(INTERP_DELAY, gapMs * 1.7 + 40));
+}
+
 /** 마지막 표본 뒤로 앞질러 그리는 최대 시간 */
 const EXTRAPOLATE_MAX = 160;
 /** 이 이상 한 번에 움직이면(다시 나타남) 이어 그리지 않고 바로 옮김 */

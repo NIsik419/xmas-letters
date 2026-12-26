@@ -109,7 +109,7 @@ export type WorldController = {
   fireworks: () => void;
   teleport: (x: number, z: number, yaw?: number) => void;
   /** 같은 마을에 들어온 다른 사람들(채팅 서버가 있을 때만 채워짐) */
-  remote: Pick<Remotes, "setAll" | "add" | "remove" | "moves" | "say" | "clear" | "stats" | "drawn">;
+  remote: Pick<Remotes, "setAll" | "add" | "remove" | "moves" | "say" | "clear" | "stats" | "size" | "drawn">;
   /** 카메라 각도(사진·테스트용) */
   setView: (yaw: number, pitch: number, dist: number) => void;
   state: () => WorldState;
@@ -1576,6 +1576,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: WorldOptions): Worl
       say: remotes.say,
       clear: remotes.clear,
       stats: remotes.stats,
+      size: remotes.size,
       drawn: remotes.drawn,
     },
     teleport: (x, z, yaw) => {

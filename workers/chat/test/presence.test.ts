@@ -148,4 +148,28 @@ describe("아바타 동기화", () => {
     expect(await b.next((f) => f.type === "msg")).toMatchObject({ type: "msg", m: { text: "안녕하세요", sid: sa } });
     for (const c of [a, b, x]) c.close();
   });
+
+  it("움직인 사람이 40명을 넘으면 받는 사람 근처 40명만 보낸다", async () => {
+    const r = room();
+    const watcher = await connect(r);
+    watcher.send({ type: "watch" });
+    await watcher.next((f) => f.type === "hello");
+    watcher.send({ type: "view", x: -40, z: 0 });
+    const conns = [];
+    for (let i = 0; i < 46; i++) {
+      const c = await connect(r);
+      await join(c, `w${i}`, "KR");
+      conns.push(c);
+    }
+    // 첫 위치(나타남) → 두 번째 위치(움직임)를 거의 동시에
+    conns.forEach((c, i) => c.send(pos(-40 + i * 1.5, 0)));
+    await sleep(250);
+    conns.forEach((c, i) => c.send(pos(-40 + i * 1.5, 0.4)));
+    const mv = await watcher.next((f) => f.type === "moves" && f.l.length > 1, 3000);
+    if (mv.type !== "moves") throw new Error();
+    expect(mv.l.length).toBe(40);
+    // 서쪽 끝을 보고 있으므로 x가 작은 쪽 40명
+    expect(Math.max(...mv.l.map((m) => m[1]))).toBeLessThan(-40 + 41 * 1.5);
+    for (const c of [...conns, watcher]) c.close();
+  });
 });

@@ -20,7 +20,7 @@ export function chatRoomUrl(base: string, room: string = DEFAULT_ROOM): string {
  */
 export const PRESENCE_ENABLED = true;
 
-export function presenceOn(search: string = typeof location === "undefined" ? "" : location.search): boolean {
+export function presenceOn(search: string = (globalThis as { location?: { search: string } }).location?.search ?? ""): boolean {
   if (!PRESENCE_ENABLED) return false;
   return new URLSearchParams(search).get("presence") !== "0";
 }

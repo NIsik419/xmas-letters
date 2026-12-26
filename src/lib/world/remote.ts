@@ -7,7 +7,7 @@ import { CAPTION_FONT } from "@/lib/village3d/textures";
 import { animateRig, makePerson, type PersonLook, type Rig } from "./characters";
 import {
   BUBBLE_DIST, BUBBLE_MS, LABEL_LIMITS, MAX_AVATARS, TAG_DIST,
-  bubbleText, lerpAngle, nearest, pushSample, sampleAt, type Sample,
+  bubbleText, interpDelay, lerpAngle, nearest, pushSample, sampleAt, type Sample,
 } from "./remoteInterp";
 import { bubbleTexture } from "./textures";
 
@@ -23,6 +23,8 @@ type Remote = {
   bubble?: { sp: THREE.Sprite; until: number; text: string };
   /** 그려지지 않은 지 오래되면 모델을 버림 */
   hiddenSince: number;
+  /** 위치가 오는 평균 간격(ms). 사람이 많으면 서버가 간격을 늘리므로 보간 지연을 맞춤 */
+  gap: number;
   speed: number;
   lx: number;
   lz: number;
@@ -130,6 +132,8 @@ export type Remotes = {
   /** 사진 찍을 때 가릴 이름표·말풍선 */
   overlays: () => THREE.Object3D[];
   stats: () => RemoteStats;
+  /** 지금 아는 다른 사람 수(그리지 않는 사람 포함) */
+  size: () => number;
   /** 테스트·디버그용: 그려진 사람의 화면 위치 */
   drawn: () => Array<{ sid: string; nick: string; x: number; z: number; yaw: number; tag: boolean; bubble: string | null }>;
   dispose: () => void;
@@ -162,7 +166,7 @@ export function createRemotes(parent: THREE.Object3D, clock: () => number = () =
       old.buf = snap ? [s] : pushSample(old.buf, s);
       return;
     }
-    people.set(p.sid, { p, buf: [s], hiddenSince: now, speed: 0, lx: p.x, lz: p.z, yaw: p.yaw, x: p.x, z: p.z });
+    people.set(p.sid, { p, buf: [s], hiddenSince: now, gap: 125, speed: 0, lx: p.x, lz: p.z, yaw: p.yaw, x: p.x, z: p.z });
   };
 
   return {
@@ -189,6 +193,8 @@ export function createRemotes(parent: THREE.Object3D, clock: () => number = () =
       for (const [sid, x, z, yaw, m] of l) {
         const r = people.get(sid);
         if (!r) continue;
+        const prev = r.buf[r.buf.length - 1];
+        if (prev && now > prev.t) r.gap += (Math.min(1000, Math.max(60, now - prev.t)) - r.gap) * 0.2;
         r.buf = pushSample(r.buf, { t: now, x, z, yaw, m });
         r.p.x = x;
         r.p.z = z;
@@ -215,7 +221,7 @@ export function createRemotes(parent: THREE.Object3D, clock: () => number = () =
       const all = [...people.values()];
       // 그리는 위치를 먼저 구해 가까운 순서로 고름
       for (const r of all) {
-        const s = sampleAt(r.buf, now);
+        const s = sampleAt(r.buf, now, interpDelay(r.gap));
         r.x = s.x;
         r.z = s.z;
         r.yaw = s.yaw;
@@ -295,6 +301,7 @@ export function createRemotes(parent: THREE.Object3D, clock: () => number = () =
       return out;
     },
     stats: () => stats,
+    size: () => people.size,
     drawn() {
       return [...people.values()]
         .filter((r) => r.rig?.root.visible)

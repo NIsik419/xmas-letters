@@ -109,6 +109,12 @@ export class ChatClient {
     return this.send(inside ? { type: "pos", x, z, yaw, m, in: true } : { type: "pos", x, z, yaw, m });
   }
 
+  /** 입장 전, 지금 보는 곳 알리기(가까운 사람 위치만 받으려고) */
+  view(x: number, z: number): boolean {
+    if (this.state !== "watching" || !this.ws) return false;
+    return this.send({ type: "view", x, z });
+  }
+
   /** 마을에서 내 아바타 빼기 */
   leave(): void {
     if (this.state === "open") this.send({ type: "leave" });
